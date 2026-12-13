@@ -12,7 +12,7 @@ updates:
       dependencies:
         dependency-type: production
     ignore:
-      # NestJS and Apollo need graphql 16.
+      # Apollo Server needs graphql 16.
       - dependency-name: graphql
         update-types: ['version-update:semver-major']
 
