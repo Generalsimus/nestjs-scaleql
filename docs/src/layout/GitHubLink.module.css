@@ -1,0 +1,33 @@
+.link {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  /* Closer to the theme button, as one group. */
+  margin-left: -14px;
+  border-radius: 50%;
+}
+
+.link:hover {
+  background: var(--surface);
+}
+
+.link svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .link {
+    margin-left: -6px;
+  }
+}
+
+/* No room on phones. The footer has the link too. */
+@media (max-width: 480px) {
+  .link {
+    display: none;
+  }
+}

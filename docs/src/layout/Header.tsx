@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Icon } from '../icons.tsx';
 import { publicFile } from '../public-file.ts';
 import { site } from '../site.ts';
+import { GitHubLink } from './GitHubLink.tsx';
 import styles from './Header.module.css';
 import { SearchDialog } from './SearchDialog.tsx';
 import { SidebarLinks } from './SidebarLinks.tsx';
@@ -58,6 +59,7 @@ export function Header({ path }: { path: string }) {
           <kbd>Ctrl K</kbd>
         </button>
         <ThemeButton />
+        <GitHubLink />
         <button
           type="button"
           className={styles.menuButton}
