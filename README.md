@@ -1,15 +1,18 @@
 <div align="center">
 
+<a href="https://generalsimus.github.io/nestjs-scaleql/">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-dark.png">
   <img src="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-light.png" width="800" alt="Requests from three servers meet in Redis and go to your method as one batch">
 </picture>
+</a>
 
 # nestjs-scaleql
 
 Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis
 
 [![npm version](https://img.shields.io/npm/v/nestjs-scaleql)](https://www.npmjs.com/package/nestjs-scaleql)
+[![docs](https://img.shields.io/badge/docs-online-1667d9)](https://generalsimus.github.io/nestjs-scaleql/)
 [![tests](https://img.shields.io/github/actions/workflow/status/Generalsimus/nestjs-scaleql/publish.yml?branch=main&label=tests)](https://github.com/Generalsimus/nestjs-scaleql/actions/workflows/publish.yml)
 [![license](https://img.shields.io/npm/l/nestjs-scaleql)](https://github.com/Generalsimus/nestjs-scaleql/blob/main/LICENSE)
 
@@ -141,6 +144,8 @@ export class BooksResolver {
 
 To fail only one request, return `{ key, error: new NotFoundException() }` for it. If the method throws, the whole batch fails.
 
+→ [Quick start in the docs](https://generalsimus.github.io/nestjs-scaleql/guide/quick-start)
+
 ## Caching
 
 Nothing is cached until you ask for it. A query can use one of two ways.
@@ -179,6 +184,8 @@ await clearCache(bookKey, 1);
 await clearCacheMany(bookKey, [[1], [2], [3]]);
 ```
 
+→ [Caching guide](https://generalsimus.github.io/nestjs-scaleql/guide/caching)
+
 ## Users and private data
 
 Tell the package who sent a request. Your guard has already set `req.user`:
@@ -202,6 +209,8 @@ Every request in a batch then has its own `user`, and two users never share an a
 
 If you forget the user in a key, your method gets `user: null`. It then finds no data, instead of giving one user the data of another.
 
+→ [Users guide](https://generalsimus.github.io/nestjs-scaleql/guide/users)
+
 ## Mutations
 
 `@BatchMutation()` works the same, with one value for each request. Every mutation runs, also two identical ones:
@@ -221,6 +230,8 @@ async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
 
 With a `key`, mutations of one user with the same key run once in a batch, for example after a double click.
 
+→ [Mutations guide](https://generalsimus.github.io/nestjs-scaleql/guide/mutations)
+
 ## Relations
 
 `@Relation()` adds a field to a model and fills it with a batch query. For 50 authors, `getAuthorBooks` runs once:
@@ -239,9 +250,11 @@ export class Author {
 
 TypeScript checks the names. Guards of the query don't run for a relation, so don't connect a public model to a protected query.
 
+→ [Relations guide](https://generalsimus.github.io/nestjs-scaleql/guide/relations)
+
 ## API
 
-All times are in milliseconds.
+All times are in milliseconds. The [reference](https://generalsimus.github.io/nestjs-scaleql/reference/module) explains every option with examples.
 
 ### `BatchModule.forRoot(options)`
 

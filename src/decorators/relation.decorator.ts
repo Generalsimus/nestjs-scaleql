@@ -45,6 +45,8 @@ type ArgsOf<TMethod> = TMethod extends (
  * @param listArg The arg of the query that gets the value.
  * @param parentField The field of this model that has the value, or a list.
  * @param query The name of the method with `@BatchQuery()`.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/relation
  */
 export function Relation<
   TResolver extends object,

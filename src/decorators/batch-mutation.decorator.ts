@@ -20,6 +20,8 @@ export type BatchMutationOptions<TArgs = unknown> = MutationOptions &
  * Every mutation runs, also identical ones. With `key`, those of one user with
  * the same key run once per batch, e.g. after a double click. Mutations of two
  * users are never merged, whatever the key is.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/batch-mutation
  */
 export function BatchMutation<TArgs>(
   returnType: ReturnTypeFunc,

@@ -7,6 +7,8 @@ type AnyKeyFunction = (...input: never[]) => string;
  * Clears one cached response or item before its time is up, in every query that
  * caches with this function: as `itemCache.key`, or as `key` together with
  * `ttlMs`. Pass what the function needs, e.g. `clearCache(bookKey, 1)`.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/clear-cache
  */
 export async function clearCache<TKey extends AnyKeyFunction>(
   toKey: TKey,
@@ -18,6 +20,8 @@ export async function clearCache<TKey extends AnyKeyFunction>(
 /**
  * Clears many entries at once. Each input is a list of what the
  * function needs, e.g. `clearCacheMany(bookKey, [[1], [2]])`.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/clear-cache
  */
 export async function clearCacheMany<TKey extends AnyKeyFunction>(
   toKey: TKey,

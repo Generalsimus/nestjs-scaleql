@@ -24,7 +24,11 @@ import { RedisTransport } from './redis/redis-transport.js';
 import { relationResolvers } from './relations/relation-resolver.js';
 import { RequestUserService } from './users/request-user.service.js';
 
-/** Import it once, in the root module. The decorators then work everywhere. */
+/**
+ * Import it once, in the root module. The decorators then work everywhere.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/module
+ */
 @Module({})
 export class BatchModule {
   /** `BatchModule.forRoot({ redis: { url: 'redis://localhost:6379' } })` */

@@ -61,6 +61,8 @@ export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
  * A GraphQL query that returns a list of `itemType`. Its requests are collected
  * in Redis and run as one batch. Replaces `@Query()` and `@Args()`. The query is
  * named after the method.
+ *
+ * @see https://generalsimus.github.io/nestjs-scaleql/reference/batch-query
  */
 export function BatchQuery<TArgs, TItem>(
   itemType: () => GqlTypeReference<TItem>,

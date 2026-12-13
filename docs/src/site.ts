@@ -5,6 +5,7 @@ export const site = {
   description:
     'Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis. One resolver call answers many requests.',
   repository: 'https://github.com/Generalsimus/nestjs-scaleql',
+  npm: 'https://www.npmjs.com/package/nestjs-scaleql',
   /** Like `https://example.com`. Empty as long as `SITE_URL` is not set. */
   url: import.meta.env.SITE_URL,
 };
