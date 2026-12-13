@@ -4,6 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ReplyError } from 'ioredis';
 import type { BatchUser } from '../batch.types.js';
 import { decode, encode } from '../serialization/codec.js';
+import type { TraceContext } from '../tracing/trace-context.js';
 import { ENQUEUE, REPLY, TAKE } from './queue-scripts.js';
 import { RedisConnections } from './redis-connections.js';
 
@@ -18,7 +19,7 @@ export interface QueuedRequest {
   /** 0 when the response is not cached. */
   cacheTtlMs: number;
   /** The span that waits for the answer, in an app with tracing. */
-  trace?: string;
+  trace?: TraceContext;
   /** Redis list of the server that is holding the client's request. */
   replyTo: string;
 }
@@ -29,7 +30,7 @@ export interface Reply {
   /** The encoded result. */
   message: string;
   /** The span of the batch, in an app with tracing. */
-  trace?: string;
+  trace?: TraceContext;
 }
 
 /** A request, ready to be queued. */

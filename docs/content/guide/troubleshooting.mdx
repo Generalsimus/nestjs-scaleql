@@ -57,6 +57,10 @@ Two models import each other. Use `import type` for the model, as shown in [Rela
 
 ## Surprising results
 
+### My app doesn't stop since I added OpenTelemetry
+
+OpenTelemetry keeps the process running after Nest has closed the app. Use `app.enableShutdownHooks(undefined, { useProcessExit: true })`, as shown in [Tracing](/guide/tracing#turn-it-on).
+
 ### My method runs for every request
 
 Requests only share a batch if they arrive within `maxWaitMs`. Send them at the same time to test it, as in the [quick start](/guide/quick-start#6-try-it).

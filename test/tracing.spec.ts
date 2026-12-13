@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { context, trace } from '@opentelemetry/api';
+import { context, createTraceState, SpanKind, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { InMemorySpanExporter, ParentBasedSampler, type ReadableSpan, type Sampler, SamplingDecision, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { Resolver } from '@nestjs/graphql';
@@ -13,6 +13,8 @@ let isRecorded = true;
 const sampler: Sampler = {
   shouldSample: () => ({
     decision: isRecorded ? SamplingDecision.RECORD_AND_SAMPLED : SamplingDecision.NOT_RECORD,
+    // As a tracing tool does that adds its own data.
+    traceState: createTraceState('vendor=1'),
   }),
 };
 const provider = new TracerProvider({
@@ -78,13 +80,22 @@ describe('tracing', () => {
     expect(waits).toHaveLength(3);
     expect(otherBatches).toEqual([]);
     expect(batch.attributes).toEqual({
-      'scaleql.requests': 3,
-      'scaleql.unique_requests': 2,
+      'scaleql.batch.request_count': 3,
+      'scaleql.batch.unique_request_count': 2,
     });
     // One request is the parent, and the others are links.
     expect([batch.parentSpanContext?.spanId, ...linksOf(batch)].sort()).toEqual(waits.map(idOf).sort());
     // Every request leads to the batch, also those of the other server.
     for (const wait of waits) expect(linksOf(wait)).toEqual([idOf(batch)]);
+
+    // Each waits for the answer of the batch: a request and its response.
+    for (const wait of waits) expect(wait.kind).toBe(SpanKind.CLIENT);
+    expect(batch.kind).toBe(SpanKind.SERVER);
+    expect(batch.spanContext().traceState?.serialize()).toBe('vendor=1');
+    expect(batch.instrumentationScope).toMatchObject({
+      name: 'nestjs-scaleql',
+      version: expect.stringMatching(/^\d+\.\d+\.\d+/),
+    });
 
     const [select] = spansNamed('SELECT');
     expect(select.parentSpanContext?.spanId).toBe(idOf(batch));
@@ -131,7 +142,7 @@ describe('tracing', () => {
     expect(otherWaits).toEqual([]);
     expect(batch.parentSpanContext?.spanId).toBe(idOf(wait));
     expect(batch.links).toEqual([]);
-    expect(batch.attributes['scaleql.requests']).toBe(2);
+    expect(batch.attributes['scaleql.batch.request_count']).toBe(2);
   });
 
   it('records nothing when no request is recorded', async () => {
@@ -149,7 +160,7 @@ describe('tracing', () => {
     );
     await ask(`{ ${fields.join(' ')} }`);
     const [batch] = spansNamed(BATCH);
-    expect(batch.attributes['scaleql.requests']).toBe(150);
+    expect(batch.attributes['scaleql.batch.request_count']).toBe(150);
     expect(batch.links).toHaveLength(100);
   });
 

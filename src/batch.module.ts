@@ -13,6 +13,7 @@ import { RedisConnections } from './redis/redis-connections.js';
 import { RedisTransport } from './redis/redis-transport.js';
 import { relationResolvers } from './relations/relation-resolver.js';
 import { loadOpenTelemetry } from './tracing/load-open-telemetry.js';
+import { readPackageVersion } from './tracing/package-version.js';
 import { Tracing } from './tracing/tracing.service.js';
 import { RequestUserService } from './users/request-user.service.js';
 
@@ -42,7 +43,7 @@ function createModule({ imports = [], inject, useFactory }: BatchModuleAsyncOpti
   };
   const tracingProvider: FactoryProvider<Tracing> = {
     provide: Tracing,
-    useFactory: async () => new Tracing(await loadOpenTelemetry()),
+    useFactory: async () => new Tracing(await loadOpenTelemetry(), await readPackageVersion()),
   };
   const moduleImports: ModuleMetadata['imports'] = [
     DiscoveryModule,

@@ -11,19 +11,19 @@ There is nothing to set in this package. It finds OpenTelemetry in your app and 
 
 ## Turn it on
 
-Does your app use OpenTelemetry already? Then you are done. If not, install it:
+Does your app use OpenTelemetry already? Then you are done. If not, install it. Its newest version needs Node.js 22.15 or newer:
 
 ```sh
 npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
 ```
 
-Start your app with it. No code changes are needed:
+Start your app with it:
 
 ```sh
 node --import @opentelemetry/auto-instrumentations-node/register dist/main.js
 ```
 
-Started like this, OpenTelemetry keeps a NestJS app with shutdown hooks from stopping. So let Nest end the process in `main.ts`:
+Started like this, OpenTelemetry keeps a NestJS app with shutdown hooks running after it should stop. So let Nest end the process, in `main.ts`:
 
 ```ts
 app.enableShutdownHooks(undefined, { useProcessExit: true });
@@ -48,8 +48,8 @@ An answer from the cache has no `wait`. If your trace has none, the cache answer
 
 A batch also has two numbers:
 
-- **`scaleql.requests`** is how many requests it answered.
-- **`scaleql.unique_requests`** is how many of them your method received, after [equal ones were merged](/guide/keys).
+- **`scaleql.batch.request_count`** is how many requests it answered.
+- **`scaleql.batch.unique_request_count`** is how many of them your method received, after [equal ones were merged](/guide/keys).
 
 ### One batch, many requests
 

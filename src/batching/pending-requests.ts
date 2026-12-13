@@ -1,4 +1,5 @@
 import type { Result } from '../serialization/result.js';
+import type { TraceContext } from '../tracing/trace-context.js';
 import type { TracedSpan } from '../tracing/traced-span.js';
 
 interface PendingRequest {
@@ -39,7 +40,7 @@ export class PendingRequests {
   }
 
   /** Ignores replies that arrive after the timeout. */
-  settle(id: number, { data, error }: Result, batchTrace?: string): void {
+  settle(id: number, { data, error }: Result, batchTrace?: TraceContext): void {
     const request = this.requests.get(id);
     if (!request) return;
     this.requests.delete(id);

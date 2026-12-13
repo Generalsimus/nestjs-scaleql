@@ -5,6 +5,7 @@ import { responseNamespace } from '../caching/namespaces.js';
 import { RedisCache } from '../redis/redis-cache.js';
 import { type QueuedRequest, RedisTransport, type Reply } from '../redis/redis-transport.js';
 import { toError } from '../serialization/to-error.js';
+import type { TraceContext } from '../tracing/trace-context.js';
 import { Tracing } from '../tracing/tracing.service.js';
 import { type Answer, toAnswer } from './answers.js';
 import type { Batch } from './batch-definition.js';
@@ -62,7 +63,7 @@ export class BatchRunner {
 }
 
 /** Groups the answers by server, so each gets an answer only once. */
-function toReplies(requests: QueuedRequest[], answers: Map<string, Answer>, trace: string | undefined): Map<string, Map<string, Reply>> {
+function toReplies(requests: QueuedRequest[], answers: Map<string, Answer>, trace: TraceContext | undefined): Map<string, Map<string, Reply>> {
   const servers = new Map<string, Map<string, Reply>>();
   for (const { id, key, replyTo } of requests) {
     const replies = servers.get(replyTo) ?? new Map<string, Reply>();
