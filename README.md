@@ -1,47 +1,123 @@
 # nestjs-scaleql
 
-Batching and caching for NestJS GraphQL, shared by **all your servers** through Redis.
+[![npm version](https://img.shields.io/npm/v/nestjs-scaleql)](https://www.npmjs.com/package/nestjs-scaleql)
+[![license](https://img.shields.io/npm/l/nestjs-scaleql)](https://github.com/Generalsimus/nestjs-scaleql/blob/main/LICENSE)
 
-When 100 clients ask for a book at the same moment, your database normally gets 100 queries. With this package your method runs **once** and receives all the requests as a list, even if they arrived at different servers.
+Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis
 
-- **Batches** the requests of all servers, for queries and mutations
-- **Merges** identical queries, so they run only once
-- **Caches** whole answers, single items and errors in Redis
-- **Keeps users apart**: private data is never shared by accident
-- **Fills relations** such as `author.books` without the N+1 problem
+When 100 people open the same page, a normal resolver runs 100 times. With this package, the requests wait in Redis for a few milliseconds, and then your method runs **once** for all of them, even if they arrived at different servers.
+
+```
+Without:  100 requests  →  100 resolver calls  →  100 database queries
+With:     100 requests  →    1 resolver call   →    1 database query
+```
+
+- **Batching** of queries and mutations from all users and servers
+- **Merging** of identical queries, so they run only once
+- **Caching** of whole answers, single items and errors
+- **Relations** such as `author.books`, without the N+1 problem
+- **Private data stays private:** users never share data unless you allow it
+
+## Contents
+
+- [When to use it](#when-to-use-it)
+- [Install](#install)
+- [Quick start](#quick-start)
+- [Caching](#caching)
+- [Users and private data](#users-and-private-data)
+- [Mutations](#mutations)
+- [Relations](#relations)
+- [API](#api)
+- [Good to know](#good-to-know)
+- [Contributing](#contributing)
+- [License](#license)
+
+## When to use it
+
+[DataLoader](https://github.com/graphql/dataloader) groups the loads of one request. This package groups the requests of all users, on all servers:
+
+|                          | DataLoader            | nestjs-scaleql            |
+| ------------------------ | --------------------- | ------------------------- |
+| Groups the loads of      | normally one request  | all users and servers     |
+| Keeps results            | in memory, per loader | in Redis, for all servers |
+| Needs Redis              | no                    | yes                       |
+| Extra wait for a request | almost none           | 20 ms by default          |
+
+It fits apps with several servers where many people read the same data. For one server with little traffic, DataLoader is the simpler choice.
 
 ## Install
 
-You need NestJS 12 with `@nestjs/graphql` 14, Node.js 20 or newer, and Redis 5 or newer (or Valkey).
-
-The package is not on npm yet. Install it from GitHub:
-
 ```sh
-npm install github:Generalsimus/nestjs-scaleql
+npm install nestjs-scaleql
 ```
 
-## Use
+You need:
 
-Import the module once, in your root module:
+- NestJS 12 with [GraphQL set up](https://docs.nestjs.com/graphql/quick-start) (`@nestjs/graphql` 14)
+- Node.js 20 or newer
+- Redis 5 or newer, or Valkey. A cluster works too.
+
+The package is an ES module and has its own TypeScript types.
+
+## Quick start
+
+**1. Add the module** to your root module:
 
 ```ts
-BatchModule.forRoot({
-  redis: { url: 'redis://localhost:6379' },
-  // Who sent the request. Your guard has already set `req.user`.
-  user: ({ req }) => req.user,
-});
+import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
+import { Module } from '@nestjs/common';
+import { GraphQLModule } from '@nestjs/graphql';
+import { BatchModule } from 'nestjs-scaleql';
+import { BooksResolver } from './books.resolver.js';
+
+@Module({
+  imports: [
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: true,
+    }),
+    BatchModule.forRoot({
+      redis: { url: 'redis://localhost:6379' },
+      user: () => null, // No login yet, so everything is public.
+    }),
+  ],
+  providers: [BooksResolver],
+})
+export class AppModule {}
 ```
 
-Then replace `@Query()` and `@Args()` with `@BatchQuery()`:
+**2. Write the query.** `@BatchQuery()` replaces `@Query()` and `@Args()`. Your method gets a list of requests and returns one answer for each:
 
 ```ts
+import { ArgsType, Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
+import { BatchQuery, type BatchRequest } from 'nestjs-scaleql';
+
+@ObjectType()
+export class Book {
+  @Field(() => Int)
+  id: number;
+
+  @Field()
+  title: string;
+}
+
+@ArgsType()
+export class BooksArgs {
+  @Field(() => [Int])
+  ids: number[];
+}
+
+// Stands for your database.
+const findBooks = async (ids: number[]): Promise<Book[]> =>
+  ids.map((id) => ({ id, title: `Book ${id}` }));
+
 @Resolver(() => Book)
 export class BooksResolver {
   @BatchQuery(() => Book, () => BooksArgs)
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
     // One database call for the whole batch.
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
-    const books = await this.books.findByIds([...ids]);
+    const books = await findBooks([...ids]);
 
     // One answer for each request. Copy its key.
     return requests.map(({ key, args }) => ({
@@ -52,7 +128,7 @@ export class BooksResolver {
 }
 ```
 
-Clients use it like any other query:
+**3. Ask for books.** For clients, it is a normal GraphQL query:
 
 ```graphql
 {
@@ -62,52 +138,168 @@ Clients use it like any other query:
 }
 ```
 
-## Cache
+To fail only one request, return `{ key, error: new NotFoundException() }` for it. If the method throws, the whole batch fails.
+
+## Caching
+
+Nothing is cached until you ask for it. A query can use one of two ways.
+
+**Whole answers**, for searches and filters:
 
 ```ts
-const bookKey = (id: number) => `book:${id}`;
+@BatchQuery(() => Book, () => BooksArgs, { ttlMs: 10_000 })
+```
 
-@BatchQuery(() => Book, () => BooksArgs, {
-  itemCache: {
-    listArg: 'ids',
-    matchBy: (book) => book.id,
-    key: bookKey,
-    ttlMs: 60_000,
-  },
-})
-getBooks(requests: BatchRequest<BooksArgs>[]) {
-  // The same as above.
+**Every item on its own**, for loading by ids. Your method then only gets the ids that are missing:
+
+```ts
+export const bookKey = (id: number) => `book:${id}`;
+
+@Resolver(() => Book)
+export class BooksResolver {
+  @BatchQuery(() => Book, () => BooksArgs, {
+    itemCache: {
+      listArg: 'ids', // Split this argument.
+      matchBy: (book) => book.id, // Which id a returned book belongs to.
+      key: bookKey,
+      ttlMs: 60_000,
+    },
+  })
+  async getBooks(requests: BatchRequest<BooksArgs>[]) {
+    // The same as above.
+  }
 }
 ```
 
-Each book is cached on its own, and your method only gets the ids that are missing. After a change, clear it on all servers:
+After a change, clear the old data with the same key function. This works anywhere in your app and counts for all servers:
 
 ```ts
 await clearCache(bookKey, 1);
+await clearCacheMany(bookKey, [[1], [2], [3]]);
 ```
 
-## Options
+## Users and private data
 
-| Where                                        | Options                                              |
-| -------------------------------------------- | ---------------------------------------------------- |
-| `BatchModule.forRoot()` and `forRootAsync()` | `redis`, `user`, `prefix`, `timeoutMs`, `errorTtlMs` |
-| `@BatchQuery()` and `@BatchMutation()`       | `key`, `weight`, `maxWaitMs`, `maxBatchWeight`       |
-| `@BatchQuery()` only                         | `findOne`, `ttlMs`, `errorTtlMs`, `itemCache`        |
-| `@Relation()`                                | `one`, `nullable`                                    |
+Tell the package who sent a request. Your guard has already set `req.user`:
 
-Each option is explained in your editor when you hover over it.
+```ts
+BatchModule.forRoot({
+  redis: { url: 'redis://localhost:6379' },
+  user: ({ req }) => req.user, // An object with an `id`, or nothing for a guest.
+});
+```
+
+Every request in a batch then has its own `user`, and two users never share an answer. With a `key` you decide who does:
+
+| `key`                                                                | Who shares an answer            |
+| -------------------------------------------------------------------- | ------------------------------- |
+| none                                                                 | nobody, each user has their own |
+| `({ ids }) => ids.join()`                                            | everyone                        |
+| `({ ids }, user: User \| null) => JSON.stringify([user?.role, ids])` | everyone with the same role     |
+
+> [!WARNING]
+> A key without the user makes the answer public. Put everything in it that changes the result.
+
+If you forget the user in a key, your method gets `user: null`. It then finds no data, instead of giving one user the data of another.
+
+## Mutations
+
+`@BatchMutation()` works the same, with one value for each request. Every mutation runs, also two identical ones:
+
+```ts
+@BatchMutation(() => Order, () => CreateOrderArgs)
+async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
+  const orders = requests.map(({ args, user }) => ({
+    id: randomUUID(),
+    product: args.product,
+    userId: user?.id,
+  }));
+  await saveOrders(orders); // One insert for the whole batch.
+  return requests.map(({ key }, index) => ({ key, data: orders[index] }));
+}
+```
+
+With a `key`, mutations of one user with the same key run once in a batch, for example after a double click.
+
+## Relations
+
+`@Relation()` adds a field to a model and fills it with a batch query. For 50 authors, `getAuthorBooks` runs once:
+
+```ts
+@ObjectType()
+export class Author {
+  @Field(() => Int)
+  id: number;
+
+  // Calls getAuthorBooks of BooksResolver with authorIds = [id].
+  @Relation(() => BooksResolver, 'authorIds', 'id', 'getAuthorBooks')
+  books?: Book[];
+}
+```
+
+TypeScript checks the names. Guards of the query don't run for a relation, so don't connect a public model to a protected query.
+
+## API
+
+All times are in milliseconds.
+
+### `BatchModule.forRoot(options)`
+
+Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes the same options from a function.
+
+| Option       | Default            | Description                                                                                                                   |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `redis`      | required           | `{ url }` or any [ioredis option](https://redis.github.io/ioredis/index.html#RedisOptions). Add `cluster: true` for a cluster |
+| `user`       | no users           | `(graphqlContext) => user`. Runs after your guards                                                                            |
+| `prefix`     | `'nestjs-scaleql'` | Start of every Redis key. Apps that share a Redis need different ones                                                         |
+| `timeoutMs`  | `30000`            | How long a request waits for its result                                                                                       |
+| `errorTtlMs` | `0`                | How long to keep errors that a query with `ttlMs` returns. A number or `(error) => number`                                    |
+
+### `@BatchQuery(itemType, argsType, options?)`
+
+Returns a list of `itemType`. Takes all options of `@Query()` too.
+
+| Option           | Default                  | Description                                                             |
+| ---------------- | ------------------------ | ----------------------------------------------------------------------- |
+| `maxWaitMs`      | `20`                     | Longest wait for a batch to fill                                        |
+| `maxBatchWeight` | `100`                    | A batch with this many requests runs at once                            |
+| `weight`         | `1` for each request     | `(args) => number`. How much a request counts, for example `ids.length` |
+| `key`            | hash of args and user    | `(args, user) => string`. Requests with the same key share one answer   |
+| `findOne`        | none                     | Name of a second query that returns the first item, or `null`           |
+| `ttlMs`          | `0`                      | How long to cache the whole answer. A number or `(args, key) => number` |
+| `errorTtlMs`     | the one of `BatchModule` | How long to cache a returned error. Thrown errors are never cached      |
+| `itemCache`      | none                     | `{ listArg, matchBy, key?, ttlMs }`. See [Caching](#caching)            |
+
+### `@BatchMutation(returnType, argsType, options?)`
+
+Takes `maxWaitMs`, `maxBatchWeight`, `weight` and `key` from above, and all options of `@Mutation()`. Without a `key`, every mutation runs.
+
+### `@Relation(resolver, listArg, parentField, query, options?)`
+
+| Option     | Default       | Description                        |
+| ---------- | ------------- | ---------------------------------- |
+| `one`      | `false`       | The first item instead of the list |
+| `nullable` | same as `one` | Whether the field can be `null`    |
+
+### `clearCache(key, ...parameters)` and `clearCacheMany(key, list)`
+
+Remove cached answers or items. `key` is the function that the query has, and the parameters are what it takes.
+
+### Types
+
+`BatchRequest<Args, User>` is `{ key, args, user }`. `BatchResponse<Data>` is `{ key, data }` or `{ key, error }`.
 
 ## Good to know
 
-- **A key without the user makes the answer public.** Without your own `key`, every user has their own answer.
-- **Every mutation runs**, also two identical ones. Give it a `key` if a double click should run it once.
-- **Batching adds a short wait**, 20 ms by default (`maxWaitMs`). It helps when many requests arrive at the same time.
-- **Redis is required.** Batched queries and mutations fail while it is down.
+- **Redis is required.** Batched queries and mutations fail while it is down, and work again when it is back.
 - **If a server crashes** while it runs a batch, those clients get an error after `timeoutMs`. Nothing runs a second time.
-- **Call `app.enableShutdownHooks()`** so a server that is stopped finishes its batches first.
-- **Redis Cluster**, such as AWS ElastiCache Serverless: set `redis: { url, cluster: true }`.
+- **After a timeout, a mutation may still have run.** Check before you send it again.
+- **Call `app.enableShutdownHooks()`**, so a server that is stopped finishes its batches first.
+- **Use the Redis setting `noeviction`**, or leave enough memory. A full Redis can throw away waiting requests.
 
-## Develop
+## Contributing
+
+Questions and bugs are welcome in the [issues](https://github.com/Generalsimus/nestjs-scaleql/issues), and so are pull requests. Please report security problems [in private](https://github.com/Generalsimus/nestjs-scaleql/security/advisories/new).
 
 ```sh
 npm ci
@@ -119,4 +311,4 @@ npm run test:cluster
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/Generalsimus/nestjs-scaleql/blob/main/LICENSE)
