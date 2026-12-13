@@ -2,6 +2,7 @@
   "name": "nestjs-scaleql",
   "version": "0.0.1",
   "description": "Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis",
+  "author": "Generalsimus",
   "keywords": [
     "nestjs",
     "graphql",
@@ -12,10 +13,17 @@
     "n+1"
   ],
   "license": "MIT",
-  "private": true,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Generalsimus/nestjs-scaleql.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Generalsimus/nestjs-scaleql/issues"
+  },
+  "homepage": "https://github.com/Generalsimus/nestjs-scaleql#readme",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "type": "module",
   "exports": {
@@ -34,7 +42,9 @@
     "prebuild": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:cluster": "REDIS_CLUSTER=true REDIS_URL=redis://127.0.0.1:7101 vitest run"
   },
   "devDependencies": {
     "@apollo/server": "^5.5.4",

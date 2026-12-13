@@ -112,6 +112,9 @@ Each option is explained in your editor when you hover over it.
 ```sh
 npm ci
 npm test   # needs Redis on localhost:6379, or REDIS_URL
+
+./test/support/start-cluster.sh   # needs Docker
+npm run test:cluster
 ```
 
 ## License

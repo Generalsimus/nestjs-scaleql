@@ -1,0 +1,79 @@
+name: Auto Patch and Publish
+
+on:
+  push:
+    branches: [main]
+    # These files are not in the package.
+    paths-ignore: ['.github/**']
+
+# Two runs at once would both take the same version.
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: "!contains(github.event.head_commit.message, 'chore(release)')"
+
+    permissions:
+      contents: write
+      id-token: write # For Trusted Publishing, so npm needs no token.
+
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # The token of the owner, because main is protected.
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies and build
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Clean old config (kills always-auth warning)
+        run: rm -f .npmrc ~/.npmrc && npm config delete always-auth || true
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Bump version (patch)
+        run: |
+          # npm prints the version with a "v" in front.
+          TAG=$(npm version patch --no-git-tag-version)
+          VERSION="${TAG#v}"
+          git add package.json package-lock.json
+          # Remove the tag of a run that failed.
+          git tag -d "$TAG" 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+          git commit -m "chore(release): $VERSION [skip ci]"
+          git tag -a "$TAG" -m "chore(release): $VERSION [skip ci]"
+
+      - name: Publish with Trusted Publishing
+        run: |
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if npm view "${PKG_NAME}@${PKG_VERSION}" version 2>/dev/null | grep -qF "$PKG_VERSION"; then
+            echo "Version $PKG_VERSION already published, skipping"
+          else
+            npm publish --provenance --access public
+          fi
+
+      - name: Push version + tags
+        run: git push --follow-tags
