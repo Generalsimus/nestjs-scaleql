@@ -33,7 +33,7 @@ Both use the [request key](/guide/keys) to see whether two requests are the same
 
 ## Across many servers
 
-The queue is in Redis, not in the memory of a server. Requests from different servers land in the same batch. The server that runs the batch sends each answer back to the server whose client is waiting.
+The queue is in Redis, not in the memory of a server. Requests from different servers land in the same batch. The server that runs the batch sends each answer back to the server whose client is waiting. With [tracing](/guide/tracing), you can follow a request through all of this.
 
 The server that started a batch also runs it when its time is up. If it stops **before** that, another server with a waiting request runs the batch. If it crashes **while** running a batch, those requests are lost: the clients get an error after `timeoutMs`. They are not tried again, because running a mutation twice could be worse.
 

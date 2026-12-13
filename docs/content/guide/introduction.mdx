@@ -30,6 +30,7 @@ With `@BatchQuery()`, requests wait in Redis for a few milliseconds. Then your m
 - **Caching:** keeps whole answers, or every item separately.
 - **Relations:** fills fields like `author { books }` without one query per author.
 - **User safety:** never mixes the data of two users, unless you allow it.
+- **Tracing:** shows in [OpenTelemetry](/guide/tracing) which batch answered a request, also on another server.
 
 ## When to use it
 
