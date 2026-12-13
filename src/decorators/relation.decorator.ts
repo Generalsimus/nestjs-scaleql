@@ -39,7 +39,8 @@ type ArgsOf<TMethod> = TMethod extends (
  * `getAuthorBooks` with `authorIds` = [`id` of the model]. The calls for all
  * models in a response end up in the same batch.
  *
- * Guards of the query do not run for the field, as for every field in NestJS.
+ * Guards of the query do not run for the field. Global guards run for it with
+ * `fieldResolverEnhancers: ['guards']` in GraphQLModule.
  *
  * @param resolver The class that has the query.
  * @param listArg The arg of the query that gets the value.

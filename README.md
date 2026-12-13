@@ -310,7 +310,7 @@ export class Author {
 
 When a client loads 50 authors with their books, `getAuthorBooks` runs once, not 50 times. TypeScript reports a misspelled name.
 
-> **Careful:** guards of the query don't run for a relation. Don't connect a public model to a protected query.
+> **Careful:** by default, NestJS runs no guards for relations. If the books are private, [protect the relation](https://generalsimus.github.io/nestjs-scaleql/guide/relations#protect-a-relation).
 
 → [Relations guide](https://generalsimus.github.io/nestjs-scaleql/guide/relations)
 

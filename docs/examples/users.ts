@@ -16,6 +16,7 @@ export class OrdersResolver {
   // #region private
   @BatchQuery(() => Order, () => OrdersArgs)
   async getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
+    // The ids of all users in the batch. Guests have none.
     const userIds = requests.flatMap(({ user }) => user?.id ?? []);
     const orders = await db.orders.findByUsers(userIds);
 
