@@ -20,7 +20,7 @@ Batching, caching and relations for NestJS GraphQL, shared across all your serve
 
 </div>
 
-When 100 people open the same page, a normal resolver runs 100 times. With this package, the requests wait in Redis for a few milliseconds, and then your method runs **once** for all of them, even if they arrived at different servers.
+When 100 people open the same page, a normal resolver runs 100 times. With this package, the requests wait in Redis for a few milliseconds. Then your method runs **once** for all of them, even if they arrived at different servers.
 
 ```
 Without:  100 requests  →  100 resolver calls  →  100 database queries
@@ -38,7 +38,7 @@ With:     100 requests  →    1 resolver call   →    1 database query
 
 ## When to use it
 
-[DataLoader](https://github.com/graphql/dataloader) groups the loads of one request. This package groups the requests of all users, on all servers:
+Use it when you have several servers and many people read the same data. For one server with little traffic, [DataLoader](https://github.com/graphql/dataloader) is the simpler choice:
 
 |                          | DataLoader            | nestjs-scaleql            |
 | ------------------------ | --------------------- | ------------------------- |
@@ -46,8 +46,6 @@ With:     100 requests  →    1 resolver call   →    1 database query
 | Keeps results            | in memory, per loader | in Redis, for all servers |
 | Needs Redis              | no                    | yes                       |
 | Extra wait for a request | almost none           | 20 ms by default          |
-
-It fits apps with several servers where many people read the same data. For one server with little traffic, DataLoader is the simpler choice.
 
 ## Install
 
@@ -111,7 +109,7 @@ export class BooksArgs {
   ids: number[];
 }
 
-// Stands for your database.
+// Replace this with your database.
 const findBooks = async (ids: number[]): Promise<Book[]> =>
   ids.map((id) => ({ id, title: `Book ${id}` }));
 
@@ -142,7 +140,15 @@ export class BooksResolver {
 }
 ```
 
-To fail only one request, return `{ key, error: new NotFoundException() }` for it. If the method throws, the whole batch fails.
+When three clients ask at the same time, your method runs once. Identical requests are merged, so it gets only two (shown here without their `key` and `user`):
+
+```
+Client A:  getBooks(ids: [1])  ┐
+Client B:  getBooks(ids: [1])  ├→  getBooks([{ args: { ids: [1] } }, { args: { ids: [2] } }])
+Client C:  getBooks(ids: [2])  ┘
+```
+
+**Errors:** to fail only one request, return `{ key, error: new NotFoundException('No such book') }` for it. If the method throws, all requests of the batch fail.
 
 → [Quick start in the docs](https://generalsimus.github.io/nestjs-scaleql/guide/quick-start)
 
@@ -150,45 +156,48 @@ To fail only one request, return `{ key, error: new NotFoundException() }` for i
 
 Nothing is cached until you ask for it. A query can use one of two ways.
 
-**Whole answers**, for searches and filters:
+**Cache whole answers**, for searches and filters. Add one option to the query:
 
 ```ts
-@BatchQuery(() => Book, () => BooksArgs, { ttlMs: 10_000 })
+@BatchQuery(() => Book, () => BooksArgs, { ttlMs: 10_000 }) // 10 seconds
 ```
 
-**Every item on its own**, for loading by ids. Your method then only gets the ids that are missing:
+**Cache every item on its own**, for loading by ids. If book 1 is cached and a client asks for books 1 and 2, your method only gets `ids: [2]`:
 
 ```ts
 export const bookKey = (id: number) => `book:${id}`;
 
-@Resolver(() => Book)
-export class BooksResolver {
-  @BatchQuery(() => Book, () => BooksArgs, {
-    itemCache: {
-      listArg: 'ids', // Split this argument.
-      matchBy: (book) => book.id, // Which id a returned book belongs to.
-      key: bookKey,
-      ttlMs: 60_000,
-    },
-  })
-  async getBooks(requests: BatchRequest<BooksArgs>[]) {
-    // The same as above.
-  }
-}
+@BatchQuery(() => Book, () => BooksArgs, {
+  itemCache: {
+    listArg: 'ids', // The argument with the list of ids.
+    matchBy: (book) => book.id, // The id that a returned book belongs to.
+    key: bookKey, // The name of a book in the cache.
+    ttlMs: 60_000, // 1 minute
+  },
+})
 ```
 
-After a change, clear the old data with the same key function. This works anywhere in your app and counts for all servers:
+The method itself stays the same.
+
+**Clear the cache after a change**, so clients see the new data at once. Pass the same key function and the id. It works anywhere in your app and for all servers:
 
 ```ts
-await clearCache(bookKey, 1);
-await clearCacheMany(bookKey, [[1], [2], [3]]);
+@Mutation(() => Book)
+async renameBook(
+  @Args('id', { type: () => Int }) id: number,
+  @Args('title') title: string,
+) {
+  const book = await saveTitle(id, title); // Your database update.
+  await clearCache(bookKey, id);
+  return book;
+}
 ```
 
 → [Caching guide](https://generalsimus.github.io/nestjs-scaleql/guide/caching)
 
 ## Users and private data
 
-Tell the package who sent a request. Your guard has already set `req.user`:
+If your app has a login, tell the package who sent a request. This example uses the `req.user` that your auth guard sets:
 
 ```ts
 BatchModule.forRoot({
@@ -197,7 +206,13 @@ BatchModule.forRoot({
 });
 ```
 
-Every request in a batch then has its own `user`, and two users never share an answer. With a `key` you decide who does:
+Now two users never share an answer, and your method finds the sender in `request.user`.
+
+Some data is the same for everyone, such as a list of books. Then let users share it with a `key`. Requests with the same key get the same answer:
+
+```ts
+@BatchQuery(() => Book, () => BooksArgs, { key: ({ ids }) => ids.join() })
+```
 
 | `key`                                                                | Who shares an answer            |
 | -------------------------------------------------------------------- | ------------------------------- |
@@ -205,36 +220,81 @@ Every request in a batch then has its own `user`, and two users never share an a
 | `({ ids }) => ids.join()`                                            | everyone                        |
 | `({ ids }, user: User \| null) => JSON.stringify([user?.role, ids])` | everyone with the same role     |
 
-> **Careful:** a key without the user makes the answer public. Put everything in it that changes the result.
+`User` is your own type of the object that `user` returns.
 
-If you forget the user in a key, your method gets `user: null`. It then finds no data, instead of giving one user the data of another.
+> **Careful:** a key without the user makes the answer public. This is also true for the `key` of `itemCache`, such as `bookKey` above. Put everything in the key that changes the result.
+
+If you forget the user in a key, your method gets `user: null`. So it can't give one user the private data of another.
 
 → [Users guide](https://generalsimus.github.io/nestjs-scaleql/guide/users)
 
 ## Mutations
 
-`@BatchMutation()` works the same, with one value for each request. Every mutation runs, also two identical ones:
+`@BatchMutation()` works the same way, but each request gets one value instead of a list. Here, many orders become one insert:
 
 ```ts
-@BatchMutation(() => Order, () => CreateOrderArgs)
-async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
-  const orders = requests.map(({ args, user }) => ({
-    id: randomUUID(),
-    product: args.product,
-    userId: user?.id,
-  }));
-  await saveOrders(orders); // One insert for the whole batch.
-  return requests.map(({ key }, index) => ({ key, data: orders[index] }));
+@ArgsType()
+export class CreateOrderArgs {
+  @Field()
+  product: string;
+}
+
+@ObjectType()
+export class Order {
+  @Field(() => ID)
+  id: string;
+
+  @Field()
+  product: string;
+}
+
+@Resolver(() => Order)
+export class OrdersResolver {
+  @BatchMutation(() => Order, () => CreateOrderArgs)
+  async createOrder(requests: BatchRequest<CreateOrderArgs>[]) {
+    const orders = requests.map(({ args, user }) => ({
+      id: randomUUID(),
+      product: args.product,
+      userId: user?.id,
+    }));
+    await insertOrders(orders); // One insert for the whole batch.
+
+    return requests.map(({ key }, index) => ({ key, data: orders[index] }));
+  }
 }
 ```
 
-With a `key`, mutations of one user with the same key run once in a batch, for example after a double click.
+Every mutation runs, even if two are identical. To run a double click only once, add a `key`: mutations of one user with the same key run once in a batch.
 
 → [Mutations guide](https://generalsimus.github.io/nestjs-scaleql/guide/mutations)
 
 ## Relations
 
-`@Relation()` adds a field to a model and fills it with a batch query. For 50 authors, `getAuthorBooks` runs once:
+`@Relation()` adds a field to a model and fills it with a batch query. For example, `author.books` needs a query that finds books by a list of authors:
+
+```ts
+@ArgsType()
+export class AuthorBooksArgs {
+  @Field(() => [Int])
+  authorIds: number[];
+}
+
+@Resolver(() => Book)
+export class BooksResolver {
+  @BatchQuery(() => Book, () => AuthorBooksArgs)
+  async getAuthorBooks(requests: BatchRequest<AuthorBooksArgs>[]) {
+    const ids = new Set(requests.flatMap(({ args }) => args.authorIds));
+    const books = await findBooksByAuthors([...ids]); // One database call.
+
+    return requests.map(({ key, args }) => ({
+      key,
+      data: books.filter((book) => args.authorIds.includes(book.authorId)),
+    }));
+  }
+}
+```
+
+Then add the field to the author:
 
 ```ts
 @ObjectType()
@@ -248,7 +308,9 @@ export class Author {
 }
 ```
 
-TypeScript checks the names. Guards of the query don't run for a relation, so don't connect a public model to a protected query.
+When a client loads 50 authors with their books, `getAuthorBooks` runs once, not 50 times. TypeScript reports a misspelled name.
+
+> **Careful:** guards of the query don't run for a relation. Don't connect a public model to a protected query.
 
 → [Relations guide](https://generalsimus.github.io/nestjs-scaleql/guide/relations)
 
@@ -272,16 +334,16 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 
 Returns a list of `itemType`. Takes all options of `@Query()` too.
 
-| Option           | Default                  | Description                                                             |
-| ---------------- | ------------------------ | ----------------------------------------------------------------------- |
-| `maxWaitMs`      | `20`                     | Longest wait for a batch to fill                                        |
-| `maxBatchWeight` | `100`                    | A batch with this many requests runs at once                            |
-| `weight`         | `1` for each request     | `(args) => number`. How much a request counts, for example `ids.length` |
-| `key`            | hash of args and user    | `(args, user) => string`. Requests with the same key share one answer   |
-| `findOne`        | none                     | Name of a second query that returns the first item, or `null`           |
-| `ttlMs`          | `0`                      | How long to cache the whole answer. A number or `(args, key) => number` |
-| `errorTtlMs`     | the one of `BatchModule` | How long to cache a returned error. Thrown errors are never cached      |
-| `itemCache`      | none                     | `{ listArg, matchBy, key?, ttlMs }`. See [Caching](#caching)            |
+| Option           | Default                  | Description                                                                            |
+| ---------------- | ------------------------ | -------------------------------------------------------------------------------------- |
+| `maxWaitMs`      | `20`                     | Longest wait for a batch to fill                                                       |
+| `maxBatchWeight` | `100`                    | A batch with this many requests runs at once                                           |
+| `weight`         | `1` for each request     | `(args) => number`. How much a request counts, for example `ids.length`                |
+| `key`            | hash of args and user    | `(args, user) => string`. Requests with the same key share one answer                  |
+| `findOne`        | none                     | Adds a query with this name, such as `'getBook'`. It returns the first item, or `null` |
+| `ttlMs`          | `0`                      | How long to cache the whole answer. A number or `(args, key) => number`                |
+| `errorTtlMs`     | the one of `BatchModule` | How long to cache a returned error. Thrown errors are never cached                     |
+| `itemCache`      | none                     | `{ listArg, matchBy, key?, ttlMs }`. See [Caching](#caching)                           |
 
 ### `@BatchMutation(returnType, argsType, options?)`
 
@@ -296,7 +358,12 @@ Takes `maxWaitMs`, `maxBatchWeight`, `weight` and `key` from above, and all opti
 
 ### `clearCache(key, ...parameters)` and `clearCacheMany(key, list)`
 
-Remove cached answers or items. `key` is the function that the query has, and the parameters are what it takes.
+Remove cached answers or items. `key` is the same function that the query uses, and the parameters are what it takes:
+
+```ts
+await clearCache(bookKey, 1);
+await clearCacheMany(bookKey, [[1], [2], [3]]);
+```
 
 ### Types
 
