@@ -2,8 +2,7 @@ import type { KeyFunction } from '../batch.types.js';
 import type { ItemCacheDefinition } from '../caching/item-cache.service.js';
 import type { ListArg } from './list-arg.js';
 
-type ElementOf<TList> =
-  NonNullable<TList> extends readonly (infer TElement)[] ? TElement : never;
+type ElementOf<TList> = NonNullable<TList> extends readonly (infer TElement)[] ? TElement : never;
 
 interface ItemCacheOptions<TArgs, TItem, TList extends keyof TArgs> {
   /** Name of the arg to split. Each of its elements is cached separately. */
@@ -18,17 +17,10 @@ interface ItemCacheOptions<TArgs, TItem, TList extends keyof TArgs> {
    * that change the item, and the user if the item is private. Default: a hash of
    * the element, all other args and the user.
    */
-  key?: KeyFunction<
-    [element: ElementOf<TArgs[TList]>, otherArgs: Omit<TArgs, TList>]
-  >;
+  key?: KeyFunction<[element: ElementOf<TArgs[TList]>, otherArgs: Omit<TArgs, TList>]>;
 
   /** Milliseconds to cache an element. 0 means not at all. */
-  ttlMs:
-    | number
-    | ((
-        element: ElementOf<TArgs[TList]>,
-        otherArgs: Omit<TArgs, TList>,
-      ) => number);
+  ttlMs: number | ((element: ElementOf<TArgs[TList]>, otherArgs: Omit<TArgs, TList>) => number);
 }
 
 /** Caches the items of a query one by one. `listArg` can be any arg that is a list. */
@@ -37,13 +29,8 @@ export type BatchItemCacheOptions<TArgs, TItem> = {
 }[ListArg<TArgs>];
 
 /** Drops the types, which only help developers. */
-export function toItemCacheDefinition<TArgs, TItem>(
-  options: BatchItemCacheOptions<TArgs, TItem>,
-): ItemCacheDefinition {
-  const { listArg, matchBy, key, ttlMs } = options as unknown as Omit<
-    ItemCacheDefinition,
-    'key' | 'ttlMs'
-  > & {
+export function toItemCacheDefinition<TArgs, TItem>(options: BatchItemCacheOptions<TArgs, TItem>): ItemCacheDefinition {
+  const { listArg, matchBy, key, ttlMs } = options as unknown as Omit<ItemCacheDefinition, 'key' | 'ttlMs'> & {
     key?: ItemCacheDefinition['key'];
     ttlMs: number | ItemCacheDefinition['ttlMs'];
   };

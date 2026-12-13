@@ -7,15 +7,7 @@ import type { BatchErrorTtlFunction, BatchUser } from './batch.types.js';
  * control itself; the start of the Redis keys is the `prefix` of the
  * module instead.
  */
-export type BatchRedisOptions = Omit<
-  RedisOptions,
-  | 'keyPrefix'
-  | 'lazyConnect'
-  | 'autoResendUnfulfilledCommands'
-  | 'autoResubscribe'
-  | 'monitor'
-  | 'stringNumbers'
-> & {
+export type BatchRedisOptions = Omit<RedisOptions, 'keyPrefix' | 'lazyConnect' | 'autoResendUnfulfilledCommands' | 'autoResubscribe' | 'monitor' | 'stringNumbers'> & {
   /**
    * For example `redis://user:password@localhost:6379`. What the URL contains
    * wins over the same setting next to it, such as `host` or `password`.
@@ -63,15 +55,10 @@ export interface BatchModuleOptions {
 }
 
 /** The options, returned by a function that can use other providers. */
-export interface BatchModuleAsyncOptions extends Pick<
-  ModuleMetadata,
-  'imports'
-> {
+export interface BatchModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'> {
   /** What `useFactory` gets as its arguments. */
   inject?: FactoryProvider['inject'];
-  useFactory: (
-    ...dependencies: any[]
-  ) => BatchModuleOptions | Promise<BatchModuleOptions>;
+  useFactory: (...dependencies: any[]) => BatchModuleOptions | Promise<BatchModuleOptions>;
 }
 
 export const BATCH_MODULE_OPTIONS = Symbol('BATCH_MODULE_OPTIONS');

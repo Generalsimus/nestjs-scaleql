@@ -9,10 +9,7 @@ export type KeyOfUser = (user: BatchUser | null) => string;
  * user. A key that forgets the user then shows as a missing user, instead of
  * giving the data of one user to another.
  */
-export function dataUser(
-  user: BatchUser | null,
-  keys: KeyOfUser[],
-): BatchUser | null {
+export function dataUser(user: BatchUser | null, keys: KeyOfUser[]): BatchUser | null {
   return user && keys.some((key) => isForEveryone(key, user)) ? null : user;
 }
 

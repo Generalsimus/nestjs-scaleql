@@ -1,17 +1,10 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { assertWholeNumber, MAX_TIMER_MS } from '../assert-whole-number.js';
-import {
-  BATCH_MODULE_OPTIONS,
-  type BatchModuleOptions,
-} from '../batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
 import { CacheCleaner } from '../caching/cache-cleaner.service.js';
 import { itemNamespace, responseNamespace } from '../caching/namespaces.js';
-import {
-  type BatchDefinition,
-  getBatchDefinition,
-  toBatchName,
-} from './batch-definition.js';
+import { type BatchDefinition, getBatchDefinition, toBatchName } from './batch-definition.js';
 import { DEFAULT_TIMEOUT_MS } from './batch.service.js';
 
 /** Finds and checks all batch methods of the app when it starts. */
@@ -40,9 +33,7 @@ export class BatchRegistry implements OnModuleInit {
         if (!definition) continue;
         const name = toBatchName(prototype, methodName);
         if (!wrapper.isDependencyTreeStatic()) {
-          throw new Error(
-            `${name}: a class with batch methods can't be request-scoped, or use something that is. One call answers the requests of many clients. Take the user from the batch instead`,
-          );
+          throw new Error(`${name}: a class with batch methods can't be request-scoped, or use something that is. One call answers the requests of many clients. Take the user from the batch instead`);
         }
         this.add(name, prototype.constructor, definition);
       }
@@ -51,9 +42,7 @@ export class BatchRegistry implements OnModuleInit {
 
   private add(name: string, type: unknown, definition: BatchDefinition): void {
     if ((this.classes.get(name) ?? type) !== type) {
-      throw new Error(
-        `${name} exists twice. Both would use the same queue in Redis, so give the two classes different names`,
-      );
+      throw new Error(`${name} exists twice. Both would use the same queue in Redis, so give the two classes different names`);
     }
     this.classes.set(name, type);
 

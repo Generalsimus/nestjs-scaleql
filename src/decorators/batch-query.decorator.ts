@@ -1,28 +1,10 @@
 import type { Type } from '@nestjs/common';
-import {
-  type GqlTypeReference,
-  Query,
-  type QueryOptions,
-} from '@nestjs/graphql';
+import { type GqlTypeReference, Query, type QueryOptions } from '@nestjs/graphql';
 import { assertWholeNumber } from '../assert-whole-number.js';
-import type {
-  BatchErrorTtlFunction,
-  BatchOptions,
-  BatchTtlFunction,
-} from '../batch.types.js';
-import {
-  type BatchDefinition,
-  toBatchName,
-} from '../batching/batch-definition.js';
-import {
-  batchMethod,
-  type BatchMethodDecorator,
-  type RequestHandler,
-} from './batch-method.js';
-import {
-  type BatchItemCacheOptions,
-  toItemCacheDefinition,
-} from './item-cache.options.js';
+import type { BatchErrorTtlFunction, BatchOptions, BatchTtlFunction } from '../batch.types.js';
+import { type BatchDefinition, toBatchName } from '../batching/batch-definition.js';
+import { batchMethod, type BatchMethodDecorator, type RequestHandler } from './batch-method.js';
+import { type BatchItemCacheOptions, toItemCacheDefinition } from './item-cache.options.js';
 import { setItemType } from '../relations/item-type.js';
 import { registerOperation } from './register-operation.js';
 
@@ -64,22 +46,8 @@ export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
  *
  * @see https://generalsimus.github.io/nestjs-scaleql/reference/batch-query
  */
-export function BatchQuery<TArgs, TItem>(
-  itemType: () => GqlTypeReference<TItem>,
-  argsType: () => Type<TArgs>,
-  options: BatchQueryOptions<TArgs, TItem> = {},
-): BatchMethodDecorator<TArgs, readonly unknown[] | null> {
-  const {
-    maxWaitMs,
-    maxBatchWeight,
-    weight,
-    key,
-    ttlMs,
-    errorTtlMs,
-    itemCache,
-    findOne,
-    ...queryOptions
-  } = options;
+export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>, argsType: () => Type<TArgs>, options: BatchQueryOptions<TArgs, TItem> = {}): BatchMethodDecorator<TArgs, readonly unknown[] | null> {
+  const { maxWaitMs, maxBatchWeight, weight, key, ttlMs, errorTtlMs, itemCache, findOne, ...queryOptions } = options;
 
   return (target, propertyKey, descriptor) => {
     const name = toBatchName(target, String(propertyKey));
@@ -116,17 +84,7 @@ export function BatchQuery<TArgs, TItem>(
 }
 
 /** Checks what can be checked at startup. */
-function toCacheDefinition<TArgs, TItem>(
-  name: string,
-  {
-    ttlMs = 0,
-    errorTtlMs,
-    itemCache,
-  }: Pick<
-    BatchQueryOptions<TArgs, TItem>,
-    'ttlMs' | 'errorTtlMs' | 'itemCache'
-  >,
-): Pick<BatchDefinition, 'ttlMs' | 'errorTtlMs' | 'itemCache'> {
+function toCacheDefinition<TArgs, TItem>(name: string, { ttlMs = 0, errorTtlMs, itemCache }: Pick<BatchQueryOptions<TArgs, TItem>, 'ttlMs' | 'errorTtlMs' | 'itemCache'>): Pick<BatchDefinition, 'ttlMs' | 'errorTtlMs' | 'itemCache'> {
   if (itemCache && ttlMs !== 0) {
     throw new Error(`${name}: use either ttlMs or itemCache, not both`);
   }
@@ -149,21 +107,14 @@ function toCacheDefinition<TArgs, TItem>(
   };
 }
 
-function toFunction<TInput extends unknown[]>(
-  value: number | ((...input: TInput) => number) | undefined,
-): ((...input: TInput) => number) | undefined {
+function toFunction<TInput extends unknown[]>(value: number | ((...input: TInput) => number) | undefined): ((...input: TInput) => number) | undefined {
   return typeof value === 'number' ? () => value : value;
 }
 
 /** Adds a method that returns the first item `findMany` finds. */
-function defineFindOne(
-  target: object,
-  propertyKey: string,
-  findMany: RequestHandler,
-): PropertyDescriptor {
+function defineFindOne(target: object, propertyKey: string, findMany: RequestHandler): PropertyDescriptor {
   const findOne: RequestHandler = async function (args, graphqlContext) {
-    const items = (await findMany.call(this, args, graphqlContext)) as
-      unknown[] | null;
+    const items = (await findMany.call(this, args, graphqlContext)) as unknown[] | null;
     return items?.[0] ?? null;
   };
   // NestJS looks up guards, interceptors etc. on the function. Inheriting from

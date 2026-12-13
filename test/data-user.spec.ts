@@ -5,9 +5,7 @@ describe('dataUser', () => {
   const ana = { id: 1 };
 
   it('keeps the user when every key uses the user', () => {
-    expect(
-      dataUser(ana, [(user) => `${user?.id}`, (user) => `b${user?.id}`]),
-    ).toBe(ana);
+    expect(dataUser(ana, [(user) => `${user?.id}`, (user) => `b${user?.id}`])).toBe(ana);
   });
 
   it('hides the user when one key is the same for everyone', () => {

@@ -10,11 +10,7 @@ export class Script {
   }
 
   /** Sends the source only when this Redis server doesn't have it yet. */
-  async run(
-    client: RedisClient,
-    key: string,
-    ...args: (string | number)[]
-  ): Promise<unknown> {
+  async run(client: RedisClient, key: string, ...args: (string | number)[]): Promise<unknown> {
     try {
       return await client.evalsha(this.sha, 1, key, ...args);
     } catch (error) {

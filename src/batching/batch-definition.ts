@@ -1,8 +1,4 @@
-import type {
-  BatchErrorTtlFunction,
-  BatchMethod,
-  BatchUser,
-} from '../batch.types.js';
+import type { BatchErrorTtlFunction, BatchMethod, BatchUser } from '../batch.types.js';
 import type { QueuedRequest } from '../redis/redis-transport.js';
 import type { ItemCacheDefinition } from '../caching/item-cache.service.js';
 import type { BatchResult } from './execute-batch.js';
@@ -31,9 +27,7 @@ export interface BatchDefinition {
  * Runs before the method. What it returns runs after the method, and before the
  * clients get their answers.
  */
-export type BatchHook = (
-  requests: QueuedRequest[],
-) => (results: Map<string, BatchResult>) => Promise<void>;
+export type BatchHook = (requests: QueuedRequest[]) => (results: Map<string, BatchResult>) => Promise<void>;
 
 /** A definition together with the resolver it runs on. */
 export interface Batch extends BatchDefinition {
@@ -46,17 +40,12 @@ export interface Batch extends BatchDefinition {
 const DEFINITION = 'nestjs-scaleql:batch';
 
 /** Remembers the definition on the method, for the check at startup. */
-export function setBatchDefinition(
-  method: object,
-  definition: BatchDefinition,
-): void {
+export function setBatchDefinition(method: object, definition: BatchDefinition): void {
   Reflect.defineMetadata(DEFINITION, definition, method);
 }
 
 /** Returns undefined for every other method. */
-export function getBatchDefinition(
-  method: object,
-): BatchDefinition | undefined {
+export function getBatchDefinition(method: object): BatchDefinition | undefined {
   return Reflect.getOwnMetadata(DEFINITION, method);
 }
 

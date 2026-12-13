@@ -29,20 +29,14 @@ export class Tracing {
     const kind = this.api.SpanKind.PRODUCER;
     const span = this.tracer.startSpan(`wait ${name}`, { kind });
     // Not valid when the app has the library, but never starts it.
-    return this.api.isSpanContextValid(span.spanContext())
-      ? new TracedSpan(span)
-      : undefined;
+    return this.api.isSpanContextValid(span.spanContext()) ? new TracedSpan(span) : undefined;
   }
 
   /**
    * Runs the batch. What it does, such as a query to the database, is recorded
    * inside its span. `trace` is that span, for the requests that wait for it.
    */
-  async runBatch(
-    name: string,
-    requests: QueuedRequest[],
-    run: () => Promise<BatchResults>,
-  ): Promise<{ results: BatchResults; trace?: string }> {
+  async runBatch(name: string, requests: QueuedRequest[], run: () => Promise<BatchResults>): Promise<{ results: BatchResults; trace?: string }> {
     const traces = requests.flatMap(({ trace }) => trace ?? []);
     if (!this.api || !this.tracer || traces.length === 0) {
       return { results: await run() };
@@ -52,9 +46,7 @@ export class Tracing {
     const [first = traces[0], ...others] = traces.filter(isRecorded);
     const { context, trace, ROOT_CONTEXT, SpanKind } = this.api;
     const parent = trace.setSpanContext(ROOT_CONTEXT, parseTrace(first));
-    const links = others
-      .slice(0, MAX_LINKS)
-      .map((other) => ({ context: parseTrace(other) }));
+    const links = others.slice(0, MAX_LINKS).map((other) => ({ context: parseTrace(other) }));
     const span = this.tracer.startSpan(
       `batch ${name}`,
       { kind: SpanKind.CONSUMER, links },

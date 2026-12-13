@@ -1,4 +1,9 @@
 {
   "singleQuote": true,
-  "trailingComma": "all"
+  "trailingComma": "all",
+  "printWidth": 8888888,
+  "objectWrap": "preserve",
+  "plugins": [
+    "prettier-plugin-hug-call-arguments"
+  ]
 }

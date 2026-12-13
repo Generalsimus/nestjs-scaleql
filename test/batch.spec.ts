@@ -1,40 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
-import {
-  type CanActivate,
-  type ExecutionContext,
-  type INestApplication,
-  Injectable,
-  NotFoundException,
-  UseGuards,
-  ValidationPipe,
-} from '@nestjs/common';
-import {
-  ArgsType,
-  Field,
-  GqlExecutionContext,
-  GraphQLModule,
-  InputType,
-  Int,
-  ObjectType,
-  Resolver,
-} from '@nestjs/graphql';
+import { type CanActivate, type ExecutionContext, type INestApplication, Injectable, NotFoundException, UseGuards, ValidationPipe } from '@nestjs/common';
+import { ArgsType, Field, GqlExecutionContext, GraphQLModule, InputType, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { Test } from '@nestjs/testing';
 import { ArrayMaxSize } from 'class-validator';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  BatchModule,
-  BatchMutation,
-  BatchQuery,
-  type BatchRedisOptions,
-  type BatchRequest,
-  type BatchResponse,
-  clearCache,
-  clearCacheMany,
-  Relation,
-} from '../src/index.js';
+import { BatchModule, BatchMutation, BatchQuery, type BatchRedisOptions, type BatchRequest, type BatchResponse, clearCache, clearCacheMany, Relation } from '../src/index.js';
 import { redisOptions, redisUrl } from './support/start-app.js';
 
 @ObjectType()
@@ -139,10 +112,8 @@ class ParentItem {
 }
 
 const modeKey = ({ mode }: BrokenArgs) => `mode:${mode}`;
-const roleItemKey = (id: number, _otherArgs: object, user: TestUser | null) =>
-  `${user?.role}:${id}`;
-const ownModeKey = ({ mode }: BrokenArgs, user: TestUser | null) =>
-  `${user?.id}:${mode}`;
+const roleItemKey = (id: number, _otherArgs: object, user: TestUser | null) => `${user?.role}:${id}`;
+const ownModeKey = ({ mode }: BrokenArgs, user: TestUser | null) => `${user?.id}:${mode}`;
 const uncachedKey = ({ mode }: BrokenArgs) => mode.toLowerCase();
 
 // Every batch the resolver methods received, from all apps in the test.
@@ -162,9 +133,7 @@ class ItemsResolver {
     // Reversed: responses are matched by key, not by position.
     return requests.toReversed().map(({ key, args: { ids } }) => ({
       key,
-      data: ids
-        .filter((id) => id !== 404)
-        .map((id) => ({ id, label: `item ${id}`, createdAt })),
+      data: ids.filter((id) => id !== 404).map((id) => ({ id, label: `item ${id}`, createdAt })),
     }));
   }
 
@@ -251,8 +220,7 @@ class ItemsResolver {
 
   // Admins share one answer, everyone else has their own.
   @BatchQuery(() => String, () => BrokenArgs, {
-    key: ({ mode }, user: TestUser | null) =>
-      `${user?.role === 'admin' ? 'admins' : user?.id}:${mode}`,
+    key: ({ mode }, user: TestUser | null) => `${user?.role === 'admin' ? 'admins' : user?.id}:${mode}`,
     maxWaitMs: 50,
     ttlMs: 5_000,
   })
@@ -317,16 +285,11 @@ class ItemsResolver {
     findOne: 'cachedOne',
     maxWaitMs: 10,
     key: modeKey,
-    ttlMs: (_args, key) =>
-      key === 'mode:live' ? 0 : key.startsWith('mode:long') ? 5_000 : 500,
+    ttlMs: (_args, key) => (key === 'mode:live' ? 0 : key.startsWith('mode:long') ? 5_000 : 500),
   })
   cached(requests: BatchRequest<BrokenArgs>[]): BatchResponse<Item[]>[] {
     batches.push(requests);
-    return requests.map(({ key, args: { mode } }) =>
-      mode === 'fail'
-        ? { key, error: new Error('try again') }
-        : { key, data: [{ id: batches.length, label: mode, createdAt }] },
-    );
+    return requests.map(({ key, args: { mode } }) => (mode === 'fail' ? { key, error: new Error('try again') } : { key, data: [{ id: batches.length, label: mode, createdAt }] }));
   }
 
   // Finds no item for 404, and an item nobody asked for with owner "wrong".
@@ -342,25 +305,18 @@ class ItemsResolver {
     batches.push(requests);
     return requests.map(({ key, args: { ids, owner } }) => ({
       key,
-      data: ids
-        .filter((id) => id !== 404)
-        .map((id) => ({
-          id: owner === 'wrong' ? id + 1 : id,
-          label: `${owner} ${id}`,
-          createdAt,
-        }))
-        .toReversed(),
+      data: ids.filter((id) => id !== 404).map((id) => ({
+        id: owner === 'wrong' ? id + 1 : id,
+        label: `${owner} ${id}`,
+        createdAt,
+      })).toReversed(),
     }));
   }
 
   @BatchMutation(() => Item, () => CreateItemArgs, { maxWaitMs: 50 })
   createItem(requests: BatchRequest<CreateItemArgs>[]): BatchResponse<Item>[] {
     batches.push(requests);
-    return requests.map(({ key, args: { input } }, index) =>
-      input.label === 'bad'
-        ? { key, error: new NotFoundException('No such thing') }
-        : { key, data: { id: index + 1, label: input.label, createdAt } },
-    );
+    return requests.map(({ key, args: { input } }, index) => (input.label === 'bad' ? { key, error: new NotFoundException('No such thing') } : { key, data: { id: index + 1, label: input.label, createdAt } }));
   }
 
   @BatchMutation(() => Int, () => CreateItemArgs, {
@@ -379,8 +335,7 @@ class ItemsResolver {
   }
 
   @BatchQuery(() => Int, () => BrokenArgs)
-  broken([{ args }]: BatchRequest<BrokenArgs>[]):
-    BatchResponse<number[]>[] | Promise<never> {
+  broken([{ args }]: BatchRequest<BrokenArgs>[]): BatchResponse<number[]>[] | Promise<never> {
     if (args.mode === 'throw') throw new Error('database is down');
     if (args.mode === 'hang') return new Promise(() => {});
     return [{ key: 'not-a-request', data: [1] }];
@@ -404,9 +359,7 @@ class ChildrenResolver {
     batches.push(requests);
     return requests.map(({ key, args, user }) => ({
       key,
-      data: args.parentIds
-        .filter((id) => id !== 2)
-        .flatMap((id) => [`${id}a of ${user?.id}`, `${id}b of ${user?.id}`]),
+      data: args.parentIds.filter((id) => id !== 2).flatMap((id) => [`${id}a of ${user?.id}`, `${id}b of ${user?.id}`]),
     }));
   }
 
@@ -467,23 +420,16 @@ describe('batching through Redis', () => {
     const [first, second] = [await startApp(), await startApp()];
     const ids = Array.from({ length: 20 }, (_, index) => index + 1);
 
-    const bodies = await Promise.all(
-      ids.map((id) =>
-        send(id % 2 ? first : second, `{ item(ids: [${id}]) { id label } }`),
-      ),
-    );
+    const bodies = await Promise.all(ids.map((id) => send(id % 2 ? first : second, `{ item(ids: [${id}]) { id label } }`)));
 
-    expect(bodies).toEqual(
-      ids.map((id) => ({ data: { item: { id, label: `item ${id}` } } })),
-    );
+    expect(bodies).toEqual(ids.map((id) => ({ data: { item: { id, label: `item ${id}` } } })));
     expect(batches).toHaveLength(1);
     expect(batches[0]).toHaveLength(ids.length);
     expect(new Set(batches[0].map(({ key }) => key)).size).toBe(ids.length);
   });
 
   describe('weight', () => {
-    const idList = (count: number) =>
-      Array.from({ length: count }, (_, index) => index + 1);
+    const idList = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
     const ask = async (
       app: INestApplication,
       count: number,
@@ -497,8 +443,7 @@ describe('batching through Redis', () => {
       );
       return body.data[query].length;
     };
-    const batchLengths = () =>
-      batches.map((requests) => requests.length).toSorted((a, b) => a - b);
+    const batchLengths = () => batches.map((requests) => requests.length).toSorted((a, b) => a - b);
 
     it('runs a batch at once when the total weight is reached', async () => {
       const [first, second] = [await startApp(), await startApp()];
@@ -555,23 +500,19 @@ describe('batching through Redis', () => {
     it('reports a wrong weight', async () => {
       const app = await startApp();
       const body = await send(app, '{ weighted(ids: [1], owner: "bad") }');
-      expect(body.errors[0].message).toContain(
-        'ItemsResolver.weighted: weight',
-      );
+      expect(body.errors[0].message).toContain('ItemsResolver.weighted: weight');
       expect(batches).toHaveLength(0);
     });
   });
 
   // In a cluster, the connections are spread over the nodes.
-  it
-    .skipIf(redisOptions.cluster)
-    .each<[string, (url: URL) => BatchRedisOptions]>([
-      ['a url with settings', (url) => ({ url: url.href })],
-      [
-        'host and port',
-        (url) => ({ host: url.hostname, port: Number(url.port) }),
-      ],
-    ])('connects with %s', async (_, toOptions) => {
+  it.skipIf(redisOptions.cluster).each<[string, (url: URL) => BatchRedisOptions]>([
+    ['a url with settings', (url) => ({ url: url.href })],
+    [
+      'host and port',
+      (url) => ({ host: url.hostname, port: Number(url.port) }),
+    ],
+  ])('connects with %s', async (_, toOptions) => {
     const connectionName = `test-${randomUUID()}`;
     const app = await startApp({
       ...toOptions(new URL(redisUrl)),
@@ -591,9 +532,7 @@ describe('batching through Redis', () => {
   it('runs a full batch without waiting', async () => {
     const app = await startApp();
 
-    const bodies = await Promise.all(
-      [1, 2, 3].map((n) => send(app, `{ pair(a: "a${n}", b: "b${n}") }`)),
-    );
+    const bodies = await Promise.all([1, 2, 3].map((n) => send(app, `{ pair(a: "a${n}", b: "b${n}") }`)));
 
     expect(bodies.map((body) => body.data.pair)).toEqual([
       ['a1-b1'],
@@ -617,11 +556,10 @@ describe('batching through Redis', () => {
 
   it('fails only the mutation whose result is an error', async () => {
     const app = await startApp();
-    const create = (label: string) =>
-      send(
-        app,
-        `mutation { createItem(input: { label: "${label}" }) { label } }`,
-      );
+    const create = (label: string) => send(
+      app,
+      `mutation { createItem(input: { label: "${label}" }) { label } }`,
+    );
 
     const [good, bad] = await Promise.all([create('good'), create('bad')]);
 
@@ -667,9 +605,7 @@ describe('batching through Redis', () => {
   it('merges requests by the key function when there is one', async () => {
     const app = await startApp();
 
-    const bodies = await Promise.all(
-      ['A', 'a', 'b'].map((mode) => send(app, `{ byKey(mode: "${mode}") }`)),
-    );
+    const bodies = await Promise.all(['A', 'a', 'b'].map((mode) => send(app, `{ byKey(mode: "${mode}") }`)));
 
     const [upper, lower, other] = bodies.map((body) => body.data.byKey);
     expect(upper).toEqual(lower);
@@ -679,8 +615,7 @@ describe('batching through Redis', () => {
 
   it('runs mutations with the same key once and answers every client', async () => {
     const app = await startApp();
-    const create = () =>
-      send(app, 'mutation { createOnce(input: { label: "same" }) }');
+    const create = () => send(app, 'mutation { createOnce(input: { label: "same" }) }');
 
     const bodies = await Promise.all([create(), create()]);
 
@@ -689,8 +624,7 @@ describe('batching through Redis', () => {
 
   it('runs every mutation without a key, also identical ones', async () => {
     const app = await startApp();
-    const create = () =>
-      send(app, 'mutation { createEach(input: { label: "same" }) }');
+    const create = () => send(app, 'mutation { createEach(input: { label: "same" }) }');
 
     const bodies = await Promise.all([create(), create()]);
 
@@ -755,9 +689,7 @@ describe('batching through Redis', () => {
       const app = await startApp();
       const senders = [ana, ben, undefined, ana];
 
-      const bodies = await Promise.all(
-        senders.map((user) => send(app, '{ whoAmI(mode: "live") }', user)),
-      );
+      const bodies = await Promise.all(senders.map((user) => send(app, '{ whoAmI(mode: "live") }', user)));
 
       expect(bodies.map((body) => body.data.whoAmI)).toEqual([
         '1 user',
@@ -792,8 +724,7 @@ describe('batching through Redis', () => {
 
     it('keeps cached items apart by user, also inside one batch', async () => {
       const app = await startApp();
-      const get = (user: object) =>
-        send(app, '{ ownedItem(ids: [1], owner: "a") { id } }', user);
+      const get = (user: object) => send(app, '{ ownedItem(ids: [1], owner: "a") { id } }', user);
 
       await Promise.all([get(ana), get(ben)]);
       expect(batches.flat()).toHaveLength(2);
@@ -807,12 +738,11 @@ describe('batching through Redis', () => {
 
     it('runs the same mutation once for each user', async () => {
       const app = await startApp();
-      const create = (user: object) =>
-        send(
-          app,
-          'mutation { createItem(input: { label: "same" }) { id } }',
-          user,
-        );
+      const create = (user: object) => send(
+        app,
+        'mutation { createItem(input: { label: "same" }) { id } }',
+        user,
+      );
 
       await Promise.all([create(ana), create(ben)]);
 
@@ -822,11 +752,7 @@ describe('batching through Redis', () => {
     it('merges all users and hides who asked when the key has no user', async () => {
       const app = await startApp();
 
-      const bodies = await Promise.all(
-        [ana, ben, undefined].map((user) =>
-          send(app, '{ forEveryone(mode: "a") }', user),
-        ),
-      );
+      const bodies = await Promise.all([ana, ben, undefined].map((user) => send(app, '{ forEveryone(mode: "a") }', user)));
 
       expect(bodies.map((body) => body.data.forEveryone)).toEqual([
         ['null'],
@@ -847,9 +773,7 @@ describe('batching through Redis', () => {
 
       // The second round is answered from the cache.
       for (let round = 0; round < 2; round++) {
-        const bodies = await Promise.all(
-          users.map((user) => send(app, '{ perRole(mode: "a") }', user)),
-        );
+        const bodies = await Promise.all(users.map((user) => send(app, '{ perRole(mode: "a") }', user)));
         expect(bodies.map((body) => body.data.perRole)).toEqual([
           ['of 1'],
           ['of 2'],
@@ -893,11 +817,7 @@ describe('batching through Redis', () => {
     it('never merges mutations of two users, whatever the key is', async () => {
       const app = await startApp();
 
-      const bodies = await Promise.all(
-        [ana, ben, ana].map((user) =>
-          send(app, 'mutation { createOnce(input: { label: "same" }) }', user),
-        ),
-      );
+      const bodies = await Promise.all([ana, ben, ana].map((user) => send(app, 'mutation { createOnce(input: { label: "same" }) }', user)));
 
       const [first, other, again] = bodies.map((body) => body.data.createOnce);
       expect(again).toBe(first);
@@ -1021,8 +941,7 @@ describe('batching through Redis', () => {
 
     it('clears the request of one user when the key has the user', async () => {
       const app = await startApp();
-      const ask = (user: object) =>
-        send(app, '{ ownCounter(mode: "a") }', user);
+      const ask = (user: object) => send(app, '{ ownCounter(mode: "a") }', user);
       await ask(ana);
       await ask(ben);
 
@@ -1043,9 +962,7 @@ describe('batching through Redis', () => {
       await clearCache(roleItemKey, 1, {}, ana);
       await ask();
 
-      expect(batches.flat().map(({ args }) => (args as ItemsArgs).ids)).toEqual(
-        [[1, 2], [1]],
-      );
+      expect(batches.flat().map(({ args }) => (args as ItemsArgs).ids)).toEqual([[1, 2], [1]]);
     });
 
     it('clears many items at once, and nothing for an empty list', async () => {
@@ -1060,30 +977,22 @@ describe('batching through Redis', () => {
       ]);
       await ask();
 
-      expect(batches.flat().map(({ args }) => (args as ItemsArgs).ids)).toEqual(
-        [
-          [1, 2, 3],
-          [1, 3],
-        ],
-      );
+      expect(batches.flat().map(({ args }) => (args as ItemsArgs).ids)).toEqual([
+        [1, 2, 3],
+        [1, 3],
+      ]);
     });
 
     it('refuses a function that belongs to no cached query', async () => {
       await startApp();
       const args = { mode: 'a' };
 
-      await expect(clearCache((a: BrokenArgs) => a.mode, args)).rejects.toThrow(
-        'no cached query',
-      );
-      await expect(clearCache(uncachedKey, args)).rejects.toThrow(
-        'no cached query',
-      );
+      await expect(clearCache((a: BrokenArgs) => a.mode, args)).rejects.toThrow('no cached query');
+      await expect(clearCache(uncachedKey, args)).rejects.toThrow('no cached query');
     });
 
     it('refuses to clear when no app is running', async () => {
-      await expect(clearCache(modeKey, { mode: 'a' })).rejects.toThrow(
-        'no app with BatchModule is running',
-      );
+      await expect(clearCache(modeKey, { mode: 'a' })).rejects.toThrow('no app with BatchModule is running');
     });
   });
 
@@ -1095,8 +1004,7 @@ describe('batching through Redis', () => {
       );
       return body.data.ownedItems.map((item: Item) => item.label);
     };
-    const receivedIds = () =>
-      batches.flat().map(({ args }) => (args as OwnedItemsArgs).ids);
+    const receivedIds = () => batches.flat().map(({ args }) => (args as OwnedItemsArgs).ids);
 
     it('sends only the missing elements to the method, on every server', async () => {
       const [first, second] = [await startApp(), await startApp()];
@@ -1176,13 +1084,11 @@ describe('batching through Redis', () => {
         },
       );
 
-      expect(() =>
-        decorate(
-          TwoCaches.prototype,
-          'find',
-          Object.getOwnPropertyDescriptor(TwoCaches.prototype, 'find')!,
-        ),
-      ).toThrow('use either ttlMs or itemCache');
+      expect(() => decorate(
+        TwoCaches.prototype,
+        'find',
+        Object.getOwnPropertyDescriptor(TwoCaches.prototype, 'find')!,
+      )).toThrow('use either ttlMs or itemCache');
     });
   });
 
@@ -1200,9 +1106,7 @@ describe('batching through Redis', () => {
 
     const body = await send(app, `{ ${query}(ids: [1, 2, 3, 4]) { id } }`);
 
-    expect(JSON.stringify(body.errors)).toContain(
-      'ids must contain no more than 3 elements',
-    );
+    expect(JSON.stringify(body.errors)).toContain('ids must contain no more than 3 elements');
     expect(batches).toHaveLength(0);
   });
 

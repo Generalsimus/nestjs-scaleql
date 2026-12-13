@@ -1,15 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import {
-  BATCH_MODULE_OPTIONS,
-  type BatchModuleOptions,
-} from '../batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
 import { toError } from '../serialization/to-error.js';
-import {
-  addressOf,
-  createClient,
-  type RedisClient,
-  SOCKET_TIMEOUT_MS,
-} from './create-client.js';
+import { addressOf, createClient, type RedisClient, SOCKET_TIMEOUT_MS } from './create-client.js';
 
 /** This server's two Redis connections, and the names of our Redis keys. */
 @Injectable()
@@ -33,8 +25,9 @@ export class RedisConnections {
     });
     const address = addressOf(redis);
     for (const client of [this.commands, this.replies]) {
-      client.on('error', (error: unknown) =>
-        this.logger.error(`Redis at ${address}: ${describe(error)}`),
+      client.on(
+        'error',
+        (error: unknown) => this.logger.error(`Redis at ${address}: ${describe(error)}`),
       );
     }
   }

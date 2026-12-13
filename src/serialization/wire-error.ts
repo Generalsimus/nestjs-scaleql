@@ -11,10 +11,7 @@ export interface WireError {
 }
 
 /** Details can hold things that can't be sent. Without them it always can. */
-export function toWireError(
-  error: Error,
-  { withDetails = true } = {},
-): WireError {
+export function toWireError(error: Error, { withDetails = true } = {}): WireError {
   const wire: WireError = {
     name: String(error.name),
     message: String(error.message),
@@ -30,9 +27,7 @@ export function toWireError(
 }
 
 export function fromWireError(wire: WireError): Error {
-  const error = wire.http
-    ? new HttpException(wire.http.response, wire.http.status)
-    : new Error(wire.message);
+  const error = wire.http ? new HttpException(wire.http.response, wire.http.status) : new Error(wire.message);
   error.name = wire.name;
   error.message = wire.message;
   if (wire.extensions) Object.assign(error, { extensions: wire.extensions });

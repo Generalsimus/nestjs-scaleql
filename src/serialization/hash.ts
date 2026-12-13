@@ -53,10 +53,7 @@ function toStableString(value: unknown): string {
   if (entries.length === 0 && hasGetters(value)) {
     throw unreadable(value.constructor.name);
   }
-  const fields = entries
-    .filter(([, field]) => field !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, field]) => `${JSON.stringify(name)}:${toStableString(field)}`);
+  const fields = entries.filter(([, field]) => field !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, field]) => `${JSON.stringify(name)}:${toStableString(field)}`);
   return `{${fields.join()}}`;
 }
 
@@ -64,13 +61,9 @@ function toStableString(value: unknown): string {
 function hasGetters(value: object): boolean {
   const prototype: unknown = Object.getPrototypeOf(value);
   if (!prototype || prototype === Object.prototype) return false;
-  return Object.values(Object.getOwnPropertyDescriptors(prototype)).some(
-    ({ get }) => get,
-  );
+  return Object.values(Object.getOwnPropertyDescriptors(prototype)).some(({ get }) => get);
 }
 
 function unreadable(type: string): TypeError {
-  return new TypeError(
-    `Can't compare values of type ${type}. Use plain values such as text, numbers, dates, lists and objects with fields`,
-  );
+  return new TypeError(`Can't compare values of type ${type}. Use plain values such as text, numbers, dates, lists and objects with fields`);
 }

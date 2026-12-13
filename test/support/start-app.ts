@@ -1,22 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import type { INestApplication, Type } from '@nestjs/common';
-import {
-  ArgsType,
-  Field,
-  GraphQLModule,
-  Int,
-  Query,
-  Resolver,
-} from '@nestjs/graphql';
+import { ArgsType, Field, GraphQLModule, Int, Query, Resolver } from '@nestjs/graphql';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach } from 'vitest';
-import {
-  BatchModule,
-  type BatchModuleOptions,
-  type BatchRedisOptions,
-} from '../../src/index.js';
+import { BatchModule, type BatchModuleOptions, type BatchRedisOptions } from '../../src/index.js';
 
 export const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
 
@@ -57,10 +46,7 @@ afterEach(async () => {
 });
 
 /** Starts a server with these resolvers. It is closed after the test. */
-export async function startApp(
-  providers: Type[],
-  options: Partial<BatchModuleOptions> = {},
-) {
+export async function startApp(providers: Type[], options: Partial<BatchModuleOptions> = {}) {
   const moduleRef = await Test.createTestingModule({
     imports: [
       GraphQLModule.forRoot<ApolloDriverConfig>({

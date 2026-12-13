@@ -17,18 +17,9 @@ export interface Answer {
  * request is cached as long as `errorTtlMs` says, if the data would be cached
  * too. A failure of the whole method never is: the next batch may work.
  */
-export function toAnswer(
-  name: string,
-  { data, error, isFailure }: BatchResult,
-  cacheTtlMs: number,
-  errorTtlMs: BatchErrorTtlFunction,
-  logger: Logger,
-): Answer {
+export function toAnswer(name: string, { data, error, isFailure }: BatchResult, cacheTtlMs: number, errorTtlMs: BatchErrorTtlFunction, logger: Logger): Answer {
   if (error) {
-    const ttlMs =
-      isFailure || cacheTtlMs === 0
-        ? 0
-        : toErrorTtlMs(name, error, errorTtlMs, logger);
+    const ttlMs = isFailure || cacheTtlMs === 0 ? 0 : toErrorTtlMs(name, error, errorTtlMs, logger);
     return { message: encodeResult({ error }), ttlMs };
   }
   try {
@@ -41,12 +32,7 @@ export function toAnswer(
 }
 
 /** A wrong time must not hide the error from the client, so it is logged. */
-function toErrorTtlMs(
-  name: string,
-  error: Error,
-  errorTtlMs: BatchErrorTtlFunction,
-  logger: Logger,
-): number {
+function toErrorTtlMs(name: string, error: Error, errorTtlMs: BatchErrorTtlFunction, logger: Logger): number {
   try {
     const ttlMs = errorTtlMs(error);
     assertWholeNumber(`${name}: errorTtlMs`, ttlMs, 0);

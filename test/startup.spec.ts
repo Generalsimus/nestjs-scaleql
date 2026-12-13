@@ -1,28 +1,11 @@
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
 import { Injectable, Module, Scope } from '@nestjs/common';
-import {
-  Field,
-  GraphQLModule,
-  Int,
-  ObjectType,
-  Query,
-  Resolver,
-} from '@nestjs/graphql';
+import { Field, GraphQLModule, Int, ObjectType, Query, Resolver } from '@nestjs/graphql';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import {
-  BatchModule,
-  BatchQuery,
-  type BatchRequest,
-  Relation,
-} from '../src/index.js';
-import {
-  IdsArgs,
-  newPrefix,
-  redisOptions,
-  startApp,
-} from './support/start-app.js';
+import { BatchModule, BatchQuery, type BatchRequest, Relation } from '../src/index.js';
+import { IdsArgs, newPrefix, redisOptions, startApp } from './support/start-app.js';
 
 describe('starting an app', () => {
   it.each([
@@ -49,9 +32,7 @@ describe('starting an app', () => {
       }
       return ItemsResolver;
     };
-    await expect(
-      startApp([createResolver('a'), createResolver('b')]),
-    ).rejects.toThrow('ItemsResolver.items exists twice');
+    await expect(startApp([createResolver('a'), createResolver('b')])).rejects.toThrow('ItemsResolver.items exists twice');
   });
 
   it('refuses a resolver that uses something request-scoped', async () => {
@@ -68,9 +49,7 @@ describe('starting an app', () => {
       }
     }
     Reflect.defineMetadata('design:paramtypes', [Tenant], TenantResolver);
-    await expect(startApp([Tenant, TenantResolver])).rejects.toThrow(
-      "TenantResolver.items: a class with batch methods can't be request-scoped",
-    );
+    await expect(startApp([Tenant, TenantResolver])).rejects.toThrow("TenantResolver.items: a class with batch methods can't be request-scoped");
   });
 
   it('keeps classes apart that inherit the same method', async () => {
@@ -158,9 +137,7 @@ describe('starting an app', () => {
     }).compile();
     const app = moduleRef.createNestApplication({ logger: false });
     await app.listen(0);
-    const { body } = await request(app.getHttpServer())
-      .post('/graphql')
-      .send({ query: '{ owner { pets } }' });
+    const { body } = await request(app.getHttpServer()).post('/graphql').send({ query: '{ owner { pets } }' });
     await app.close();
     expect(body).toEqual({ data: { owner: { pets: ['pet of 7'] } } });
   });

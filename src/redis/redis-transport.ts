@@ -69,9 +69,7 @@ export class RedisTransport {
   private onReply: (reply: Reply) => void = () => {};
   private isClosed = false;
 
-  constructor(
-    @Inject(RedisConnections) private readonly connections: RedisConnections,
-  ) {
+  constructor(@Inject(RedisConnections) private readonly connections: RedisConnections) {
     this.replyList = connections.key('replies', randomUUID());
   }
 
@@ -97,11 +95,7 @@ export class RedisTransport {
   }
 
   /** Adds requests. Returns the batches they filled and where the last waits. */
-  async enqueue(
-    queue: string,
-    requests: EncodedRequest[],
-    limits: { maxBatchWeight: number; expireMs: number },
-  ): Promise<EnqueueResult> {
+  async enqueue(queue: string, requests: EncodedRequest[], limits: { maxBatchWeight: number; expireMs: number }): Promise<EnqueueResult> {
     const [fullBatches, batchId, isFirst] = (await ENQUEUE.run(
       this.connections.commands,
       this.queueKey(queue),
@@ -119,11 +113,7 @@ export class RedisTransport {
    * Takes the waiting batch if it is `batchId` or older than `maxWaitMs`. A
    * younger one stays, with `remainingMs` left.
    */
-  async take(
-    queue: string,
-    batchId: string,
-    maxWaitMs: number,
-  ): Promise<{ requests: QueuedRequest[]; remainingMs: number }> {
+  async take(queue: string, batchId: string, maxWaitMs: number): Promise<{ requests: QueuedRequest[]; remainingMs: number }> {
     const [requests, remainingMs] = (await TAKE.run(
       this.connections.commands,
       this.queueKey(queue),
@@ -137,11 +127,7 @@ export class RedisTransport {
    * Sends the replies to a server, which has `expireMs` to fetch them. Tries
    * again when the connection is lost: a reply that arrives twice does no harm.
    */
-  async reply(
-    replyTo: string,
-    replies: Reply[],
-    expireMs: number,
-  ): Promise<void> {
+  async reply(replyTo: string, replies: Reply[], expireMs: number): Promise<void> {
     if (replyTo === this.replyList) {
       replies.forEach(this.onReply);
       return;
@@ -187,20 +173,14 @@ export class RedisTransport {
   }
 
   /** Throws when the request has something that can't be stored. */
-  encodeRequest(
-    queue: string,
-    request: Omit<QueuedRequest, 'replyTo'>,
-  ): string {
+  encodeRequest(queue: string, request: Omit<QueuedRequest, 'replyTo'>): string {
     try {
       return encode({
         ...request,
         replyTo: this.replyList,
       } satisfies QueuedRequest);
     } catch (cause) {
-      throw new Error(
-        `${queue}: the arguments or the user can't be stored in Redis`,
-        { cause },
-      );
+      throw new Error(`${queue}: the arguments or the user can't be stored in Redis`, { cause });
     }
   }
 }

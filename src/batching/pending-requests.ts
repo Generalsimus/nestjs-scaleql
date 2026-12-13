@@ -26,11 +26,7 @@ export class PendingRequests {
    * `result` settles with the reply, or fails with `timeoutMessage`. `wait` ends
    * at the same time.
    */
-  add(
-    timeoutMs: number,
-    timeoutMessage: string,
-    wait?: TracedSpan,
-  ): { id: number; result: Promise<unknown> } {
+  add(timeoutMs: number, timeoutMessage: string, wait?: TracedSpan): { id: number; result: Promise<unknown> } {
     const id = ++this.lastId;
     const result = new Promise<unknown>((resolve, reject) => {
       const timeout = setTimeout(

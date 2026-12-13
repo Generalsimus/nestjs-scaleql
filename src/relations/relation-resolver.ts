@@ -1,12 +1,6 @@
 import { Inject, type Type } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import {
-  Context,
-  Parent,
-  ResolveField,
-  type ResolveFieldOptions,
-  Resolver,
-} from '@nestjs/graphql';
+import { Context, Parent, ResolveField, type ResolveFieldOptions, Resolver } from '@nestjs/graphql';
 import { getItemType } from './item-type.js';
 
 /** A field of a model that is filled by a batch query. */
@@ -24,10 +18,7 @@ export interface RelationDefinition {
   options: ResolveFieldOptions;
 }
 
-type Queries = Record<
-  string,
-  (args: object, graphqlContext: unknown) => Promise<unknown[] | null>
->;
+type Queries = Record<string, (args: object, graphqlContext: unknown) => Promise<unknown[] | null>>;
 
 /** The resolvers of all relations. BatchModule adds them to the app. */
 export const relationResolvers: Type[] = [];
@@ -42,10 +33,7 @@ export function addRelation(relation: RelationDefinition): void {
   class RelationResolver {
     constructor(private readonly moduleRef: ModuleRef) {}
 
-    async resolve(
-      parent: Record<string, unknown>,
-      graphqlContext: unknown,
-    ): Promise<unknown> {
+    async resolve(parent: Record<string, unknown>, graphqlContext: unknown): Promise<unknown> {
       const value = parent[parentField];
       const elements = Array.isArray(value) ? value : [value];
       let items: unknown[] | null = [];
@@ -63,29 +51,17 @@ export function addRelation(relation: RelationDefinition): void {
   Inject(ModuleRef)(RelationResolver, undefined, 0);
   Parent()(prototype, 'resolve', 0);
   Context()(prototype, 'resolve', 1);
-  ResolveField(field, () => toFieldType(relation), relation.options)(
-    prototype,
-    'resolve',
-    Object.getOwnPropertyDescriptor(prototype, 'resolve')!,
-  );
+  ResolveField(field, () => toFieldType(relation), relation.options)(prototype, 'resolve', Object.getOwnPropertyDescriptor(prototype, 'resolve')!);
   Resolver(() => model)(RelationResolver);
   relationResolvers.push(RelationResolver);
 }
 
 /** The field has the type that the query returns. */
-function toFieldType({
-  model,
-  field,
-  resolver,
-  query,
-  one,
-}: RelationDefinition) {
+function toFieldType({ model, field, resolver, query, one }: RelationDefinition) {
   const target = resolver();
   const itemType = getItemType(target?.prototype[query]);
   if (!itemType) {
-    throw new Error(
-      `@Relation() ${model.name}.${field}: ${target?.name} has no method ${query} with @BatchQuery()`,
-    );
+    throw new Error(`@Relation() ${model.name}.${field}: ${target?.name} has no method ${query} with @BatchQuery()`);
   }
   return one ? itemType() : [itemType()];
 }

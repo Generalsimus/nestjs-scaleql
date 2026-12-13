@@ -43,13 +43,7 @@ export class ItemCacheService {
   constructor(@Inject(RedisCache) private readonly cache: RedisCache) {}
 
   /** `ask` sends a request to the next batch, with the hook of `writeItems`. */
-  async run(
-    { name }: Batch,
-    definition: ItemCacheDefinition,
-    args: Args,
-    user: BatchUser | null,
-    ask: (args: Args) => Promise<unknown>,
-  ): Promise<unknown> {
+  async run({ name }: Batch, definition: ItemCacheDefinition, args: Args, user: BatchUser | null, ask: (args: Args) => Promise<unknown>): Promise<unknown> {
     const elements = toElements(name, definition, args, user);
     // Nothing to look up, but the method may still have an answer.
     if (elements.length === 0) return ask(args);
@@ -75,8 +69,9 @@ export class ItemCacheService {
     return (requests) => {
       const elementsByKey = new Map<string, Element[]>();
       for (const { key, args, user } of mergeByKey(requests).values()) {
-        this.logFailure(name, () =>
-          elementsByKey.set(
+        this.logFailure(
+          name,
+          () => elementsByKey.set(
             key,
             toElements(name, definition, toArgs(args), user),
           ),
@@ -88,8 +83,9 @@ export class ItemCacheService {
         for (const [key, elements] of elementsByKey) {
           const { data, error } = results.get(key) ?? {};
           if (error) continue;
-          this.logFailure(name, () =>
-            entries.push(...toEntries(definition, elements, data)),
+          this.logFailure(
+            name,
+            () => entries.push(...toEntries(definition, elements, data)),
           );
         }
         await this.cache.write(itemNamespace(name), entries);
@@ -102,9 +98,7 @@ export class ItemCacheService {
     try {
       run();
     } catch (error) {
-      this.logger.error(
-        `${name}: can't cache the items: ${toError(error).message}`,
-      );
+      this.logger.error(`${name}: can't cache the items: ${toError(error).message}`);
     }
   }
 
@@ -124,10 +118,7 @@ export class ItemCacheService {
   }
 }
 
-export function splitArgs(
-  { listArg }: ItemCacheDefinition,
-  args: Args,
-): { list: unknown[]; otherArgs: Args } {
+export function splitArgs({ listArg }: ItemCacheDefinition, args: Args): { list: unknown[]; otherArgs: Args } {
   const { [listArg]: list, ...otherArgs } = args;
   return { list: Array.isArray(list) ? list : [], otherArgs };
 }
@@ -137,12 +128,7 @@ export function toArgs(args: unknown): Args {
   return { ...(args as Args) };
 }
 
-function toElements(
-  name: string,
-  definition: ItemCacheDefinition,
-  args: Args,
-  user: BatchUser | null,
-): Element[] {
+function toElements(name: string, definition: ItemCacheDefinition, args: Args, user: BatchUser | null): Element[] {
   const { list, otherArgs } = splitArgs(definition, args);
   const elements = new Map<string, Element>();
   for (const value of list) {
@@ -150,9 +136,7 @@ function toElements(
     if (elements.has(id)) continue;
     const ttlMs = definition.ttlMs(value, otherArgs);
     assertWholeNumber(`${name}: itemCache.ttlMs`, ttlMs, 0);
-    const key = definition.key
-      ? definition.key(value, otherArgs, user)
-      : scopeKey(user, hash([value, otherArgs]));
+    const key = definition.key ? definition.key(value, otherArgs, user) : scopeKey(user, hash([value, otherArgs]));
     elements.set(id, { id, value, key, ttlMs });
   }
   return [...elements.values()];
@@ -163,16 +147,10 @@ function toElements(
  * belongs to the element 1. Objects are equal when all their fields are.
  */
 function toId(element: unknown): string {
-  return typeof element === 'object' && element !== null
-    ? hash(element)
-    : String(element);
+  return typeof element === 'object' && element !== null ? hash(element) : String(element);
 }
 
-function toEntries(
-  definition: ItemCacheDefinition,
-  elements: Element[],
-  data: unknown,
-): CacheEntry[] {
+function toEntries(definition: ItemCacheDefinition, elements: Element[], data: unknown): CacheEntry[] {
   const items = groupItems(definition, elements, data);
   return elements.flatMap(({ id, key, ttlMs }) => {
     const found = items.get(id);
@@ -181,11 +159,7 @@ function toEntries(
 }
 
 /** Gives every item to its element. */
-function groupItems(
-  { listArg, matchBy }: ItemCacheDefinition,
-  elements: Element[],
-  data: unknown,
-): Items {
+function groupItems({ listArg, matchBy }: ItemCacheDefinition, elements: Element[], data: unknown): Items {
   const requested = new Set(elements.map(({ id }) => id));
   const groups: Items = new Map();
   for (const item of Array.isArray(data) ? data : []) {
@@ -193,9 +167,7 @@ function groupItems(
     const element = matchBy(item);
     const id = toId(element);
     if (!requested.has(id)) {
-      throw new Error(
-        `itemCache.matchBy returned ${JSON.stringify(element)}, which is not in the requested ${listArg}`,
-      );
+      throw new Error(`itemCache.matchBy returned ${JSON.stringify(element)}, which is not in the requested ${listArg}`);
     }
     const group = groups.get(id);
     if (group) group.push(item);

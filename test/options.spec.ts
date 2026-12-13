@@ -1,13 +1,7 @@
 import type { Type } from '@nestjs/common';
 import { ArgsType, Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
-import {
-  BatchMutation,
-  type BatchMutationOptions,
-  BatchQuery,
-  type BatchQueryOptions,
-  type BatchRequest,
-} from '../src/index.js';
+import { BatchMutation, type BatchMutationOptions, BatchQuery, type BatchQueryOptions, type BatchRequest } from '../src/index.js';
 import { IdsArgs, newPrefix, startApp } from './support/start-app.js';
 
 @ObjectType()
@@ -26,8 +20,7 @@ class AddArgs {
 }
 
 const users = [undefined, { id: 1 }, { id: 2 }, { id: 3 }];
-const ownerOf = (user?: { id: string | number } | null) =>
-  user ? `user ${user.id}` : 'everyone';
+const ownerOf = (user?: { id: string | number } | null) => (user ? `user ${user.id}` : 'everyone');
 
 /** Three servers with the same resolver. */
 const startServers = async (createResolver: () => Type) => {
@@ -37,15 +30,10 @@ const startServers = async (createResolver: () => Type) => {
 };
 
 describe('every option, on three servers', () => {
-  const ownKey = ({ ids }: IdsArgs, user: { id: string | number } | null) =>
-    `${user?.id}:${ids.join()}`;
+  const ownKey = ({ ids }: IdsArgs, user: { id: string | number } | null) => `${user?.id}:${ids.join()}`;
   const item = { listArg: 'ids', matchBy: ({ id }: Note) => id } as const;
 
-  const queries: [
-    string,
-    BatchQueryOptions<IdsArgs, Note>,
-    { isPublic: boolean }?,
-  ][] = [
+  const queries: [string, BatchQueryOptions<IdsArgs, Note>, { isPublic: boolean }?][] = [
     ['no options', {}],
     ['maxWaitMs 0', { maxWaitMs: 0 }],
     ['maxBatchWeight 1', { maxBatchWeight: 1 }],
@@ -98,11 +86,7 @@ describe('every option, on three servers', () => {
       class NotesResolver {
         @BatchQuery(() => Note, () => IdsArgs, { ...options, findOne: 'note' })
         notes(requests: BatchRequest<IdsArgs>[]) {
-          return requests.map(({ key, args: { ids }, user }) =>
-            ids.includes(13)
-              ? { key, error: new Error(`13 of ${ownerOf(user)}`) }
-              : { key, data: ids.map((id) => ({ id, owner: ownerOf(user) })) },
-          );
+          return requests.map(({ key, args: { ids }, user }) => (ids.includes(13) ? { key, error: new Error(`13 of ${ownerOf(user)}`) } : { key, data: ids.map((id) => ({ id, owner: ownerOf(user) })) }));
         }
       }
       return NotesResolver;
@@ -118,12 +102,8 @@ describe('every option, on three servers', () => {
           const error = `13 of ${owner}`;
           const failed = ids.includes(13);
           return [
-            ask(`{ notes(ids: [${ids}]) { id owner } }`, user).then((answer) =>
-              expect(answer).toEqual(failed ? error : notes),
-            ),
-            ask(`{ note(ids: [${ids}]) { id owner } }`, user).then((answer) =>
-              expect(answer).toEqual(failed ? error : notes[0]),
-            ),
+            ask(`{ notes(ids: [${ids}]) { id owner } }`, user).then((answer) => expect(answer).toEqual(failed ? error : notes)),
+            ask(`{ note(ids: [${ids}]) { id owner } }`, user).then((answer) => expect(answer).toEqual(failed ? error : notes[0])),
           ];
         });
       });
@@ -131,11 +111,7 @@ describe('every option, on three servers', () => {
     }
   });
 
-  const mutations: [
-    string,
-    BatchMutationOptions<AddArgs>,
-    { merges: boolean },
-  ][] = [
+  const mutations: [string, BatchMutationOptions<AddArgs>, { merges: boolean }][] = [
     ['no options', {}, { merges: false }],
     ['key', { maxWaitMs: 200, key: ({ token }) => token }, { merges: true }],
     ['weight', { weight: () => 2, maxBatchWeight: 5 }, { merges: false }],
@@ -160,12 +136,10 @@ describe('every option, on three servers', () => {
     });
 
     // Every user sends the same mutation to each server.
-    const answers = users.flatMap((user) =>
-      servers.map(async ({ ask }) => {
-        const answer = await ask('mutation { add(token: "a") }', user);
-        expect(answer).toBe(`a of ${ownerOf(user)}`);
-      }),
-    );
+    const answers = users.flatMap((user) => servers.map(async ({ ask }) => {
+      const answer = await ask('mutation { add(token: "a") }', user);
+      expect(answer).toBe(`a of ${ownerOf(user)}`);
+    }));
     await Promise.all(answers);
     expect(new Set(runs).size).toBe(users.length);
     expect(runs).toHaveLength(users.length * (merges ? 1 : servers.length));

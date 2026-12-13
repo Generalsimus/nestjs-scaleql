@@ -1,11 +1,7 @@
 import type { SpanContext } from '@opentelemetry/api';
 
 /** `00-<trace id>-<span id>-<01 when recorded>`, as in the HTTP header. */
-export function toTraceText({
-  traceId,
-  spanId,
-  traceFlags,
-}: SpanContext): string {
+export function toTraceText({ traceId, spanId, traceFlags }: SpanContext): string {
   return `00-${traceId}-${spanId}-0${traceFlags & 1}`;
 }
 

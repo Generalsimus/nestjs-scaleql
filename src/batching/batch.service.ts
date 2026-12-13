@@ -1,23 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationShutdown,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { assertWholeNumber } from '../assert-whole-number.js';
-import {
-  BATCH_MODULE_OPTIONS,
-  type BatchModuleOptions,
-} from '../batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
 import { responseNamespace } from '../caching/namespaces.js';
 import { RedisCache } from '../redis/redis-cache.js';
-import {
-  type EncodedRequest,
-  type QueuedRequest,
-  RedisTransport,
-} from '../redis/redis-transport.js';
+import { type EncodedRequest, type QueuedRequest, RedisTransport } from '../redis/redis-transport.js';
 import { decodeResult } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
 import { Tracing } from '../tracing/tracing.service.js';
@@ -122,10 +109,7 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
     return maxWaitMs + this.timeoutMs;
   }
 
-  private encode(
-    { name, weight }: Batch,
-    request: Omit<QueuedRequest, 'replyTo'>,
-  ): EncodedRequest {
+  private encode({ name, weight }: Batch, request: Omit<QueuedRequest, 'replyTo'>): EncodedRequest {
     const ownWeight = weight(request.args);
     assertWholeNumber(`${name}: weight`, ownWeight, 0);
     return {
@@ -142,10 +126,7 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
     if (waiting.length > 0) this.work.add(this.enqueue(batch, waiting));
   }
 
-  private async enqueue(
-    batch: Batch,
-    requests: EncodedRequest[],
-  ): Promise<void> {
+  private async enqueue(batch: Batch, requests: EncodedRequest[]): Promise<void> {
     const { name, maxWaitMs, maxBatchWeight } = batch;
     try {
       const { fullBatches, waiting } = await this.transport.enqueue(
@@ -185,8 +166,10 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
       if (this.pending.size > 0) nextMs = BACKUP_MS;
     }
     if (nextMs > 0) {
-      this.timers.setIfNone(name, nextMs + BACKUP_MS, () =>
-        this.work.add(this.flush(batch, batchId)),
+      this.timers.setIfNone(
+        name,
+        nextMs + BACKUP_MS,
+        () => this.work.add(this.flush(batch, batchId)),
       );
     }
   }

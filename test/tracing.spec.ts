@@ -1,15 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { context, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import {
-  InMemorySpanExporter,
-  ParentBasedSampler,
-  type ReadableSpan,
-  type Sampler,
-  SamplingDecision,
-  SimpleSpanProcessor,
-  TracerProvider,
-} from '@opentelemetry/sdk-trace';
+import { InMemorySpanExporter, ParentBasedSampler, type ReadableSpan, type Sampler, SamplingDecision, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { Resolver } from '@nestjs/graphql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BatchQuery, type BatchRequest } from '../src/index.js';
@@ -20,9 +12,7 @@ const exporter = new InMemorySpanExporter();
 let isRecorded = true;
 const sampler: Sampler = {
   shouldSample: () => ({
-    decision: isRecorded
-      ? SamplingDecision.RECORD_AND_SAMPLED
-      : SamplingDecision.NOT_RECORD,
+    decision: isRecorded ? SamplingDecision.RECORD_AND_SAMPLED : SamplingDecision.NOT_RECORD,
   }),
 };
 const provider = new TracerProvider({
@@ -30,11 +20,9 @@ const provider = new TracerProvider({
   spanProcessors: [new SimpleSpanProcessor({ exporter })],
 });
 
-const spansNamed = (name: string): ReadableSpan[] =>
-  exporter.getFinishedSpans().filter((span) => span.name === name);
+const spansNamed = (name: string): ReadableSpan[] => exporter.getFinishedSpans().filter((span) => span.name === name);
 const idOf = (span: ReadableSpan) => span.spanContext().spanId;
-const linksOf = (span: ReadableSpan) =>
-  span.links.map((link) => link.context.spanId);
+const linksOf = (span: ReadableSpan) => span.links.map((link) => link.context.spanId);
 
 @Resolver()
 class TracedResolver {
@@ -94,9 +82,7 @@ describe('tracing', () => {
       'scaleql.unique_requests': 2,
     });
     // One request is the parent, and the others are links.
-    expect([batch.parentSpanContext?.spanId, ...linksOf(batch)].sort()).toEqual(
-      waits.map(idOf).sort(),
-    );
+    expect([batch.parentSpanContext?.spanId, ...linksOf(batch)].sort()).toEqual(waits.map(idOf).sort());
     // Every request leads to the batch, also those of the other server.
     for (const wait of waits) expect(linksOf(wait)).toEqual([idOf(batch)]);
 

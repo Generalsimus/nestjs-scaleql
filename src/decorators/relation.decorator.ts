@@ -17,19 +17,11 @@ export type RelationOptions = ResolveFieldOptions & {
 
 /** Names of the methods that take a batch. */
 type BatchMethodName<TResolver> = {
-  [K in keyof TResolver]: TResolver[K] extends (
-    requests: BatchRequest<any, any>[],
-  ) => unknown
-    ? K
-    : never;
+  [K in keyof TResolver]: TResolver[K] extends (requests: BatchRequest<any, any>[]) => unknown ? K : never;
 }[keyof TResolver] &
   string;
 
-type ArgsOf<TMethod> = TMethod extends (
-  requests: BatchRequest<infer TArgs, any>[],
-) => unknown
-  ? TArgs
-  : never;
+type ArgsOf<TMethod> = TMethod extends (requests: BatchRequest<infer TArgs, any>[]) => unknown ? TArgs : never;
 
 /**
  * Adds a field to a model and fills it with a batch query. Replaces `@Field()`:
@@ -49,29 +41,15 @@ type ArgsOf<TMethod> = TMethod extends (
  *
  * @see https://generalsimus.github.io/nestjs-scaleql/reference/relation
  */
-export function Relation<
-  TResolver extends object,
-  TQuery extends BatchMethodName<TResolver>,
-  TParentField extends string,
->(
-  resolver: () => Type<TResolver>,
-  listArg: ListArg<ArgsOf<TResolver[TQuery]>> & string,
-  parentField: TParentField,
-  query: TQuery,
-  { one = false, nullable = one, ...options }: RelationOptions = {},
-): (
-  model: { [K in TParentField]?: unknown },
-  propertyKey: string | symbol,
-) => void {
-  return (model, propertyKey) =>
-    addRelation({
-      model: model.constructor as Type,
-      field: String(propertyKey),
-      resolver,
-      query,
-      listArg,
-      parentField,
-      one,
-      options: { ...options, nullable },
-    });
+export function Relation<TResolver extends object, TQuery extends BatchMethodName<TResolver>, TParentField extends string>(resolver: () => Type<TResolver>, listArg: ListArg<ArgsOf<TResolver[TQuery]>> & string, parentField: TParentField, query: TQuery, { one = false, nullable = one, ...options }: RelationOptions = {}): (model: { [K in TParentField]?: unknown }, propertyKey: string | symbol) => void {
+  return (model, propertyKey) => addRelation({
+    model: model.constructor as Type,
+    field: String(propertyKey),
+    resolver,
+    query,
+    listArg,
+    parentField,
+    one,
+    options: { ...options, nullable },
+  });
 }

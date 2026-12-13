@@ -1,9 +1,4 @@
-import {
-  Cluster,
-  type ClusterOptions,
-  Redis,
-  type RedisOptions,
-} from 'ioredis';
+import { Cluster, type ClusterOptions, Redis, type RedisOptions } from 'ioredis';
 import type { BatchRedisOptions } from '../batch-module.options.js';
 
 export type RedisClient = Redis | Cluster;
@@ -12,16 +7,12 @@ export type RedisClient = Redis | Cluster;
 export const SOCKET_TIMEOUT_MS = 5_000;
 
 /** Creates a client that connects when it is first used. */
-export function createClient(
-  { url, cluster, ...settings }: BatchRedisOptions,
-  overrides: RedisOptions = {},
-): RedisClient {
+export function createClient({ url, cluster, ...settings }: BatchRedisOptions, overrides: RedisOptions = {}): RedisClient {
   const options: RedisOptions = {
     socketTimeout: SOCKET_TIMEOUT_MS,
     // After a failover the old main server only allows reading. It refused the
     // command, so sending it again to the new one is safe.
-    reconnectOnError: (error) =>
-      error.message.includes('READONLY') ? 2 : false,
+    reconnectOnError: (error) => (error.message.includes('READONLY') ? 2 : false),
     ...settings,
     ...overrides,
     lazyConnect: true,
@@ -34,19 +25,7 @@ export function createClient(
 }
 
 /** Takes the parsed options of a client that never connects. */
-function toCluster({
-  host,
-  port,
-  username,
-  password,
-  tls,
-  connectionName,
-  connectTimeout,
-  commandTimeout,
-  socketTimeout,
-  keepAlive,
-  family,
-}: RedisOptions): Cluster {
+function toCluster({ host, port, username, password, tls, connectionName, connectTimeout, commandTimeout, socketTimeout, keepAlive, family }: RedisOptions): Cluster {
   const options: ClusterOptions = {
     lazyConnect: true,
     // Trying again could run a mutation twice.
@@ -70,12 +49,7 @@ function toCluster({
 }
 
 /** For error messages. Never contains the password. */
-export function addressOf({
-  url,
-  host,
-  port,
-  path,
-}: BatchRedisOptions): string {
+export function addressOf({ url, host, port, path }: BatchRedisOptions): string {
   if (url) return new URL(url).host;
   return path ?? `${host ?? 'localhost'}:${port ?? 6379}`;
 }

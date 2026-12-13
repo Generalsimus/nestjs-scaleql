@@ -1,33 +1,22 @@
 import { BadGatewayException, NotFoundException } from '@nestjs/common';
 import { Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
-import {
-  BatchQuery,
-  type BatchRequest,
-  type BatchResponse,
-  clearCache,
-} from '../src/index.js';
+import { BatchQuery, type BatchRequest, type BatchResponse, clearCache } from '../src/index.js';
 import { IdsArgs, ModeArgs, newPrefix, startApp } from './support/start-app.js';
 
-const modeKey = ({ mode }: ModeArgs, user: { id: number } | null) =>
-  `${user?.id}:${mode}`;
+const modeKey = ({ mode }: ModeArgs, user: { id: number } | null) => `${user?.id}:${mode}`;
 
 /** A resolver that fails every time and says how often it ran. */
 function createResolver() {
   const runs = { count: 0 };
-  const fail = (
-    requests: BatchRequest<ModeArgs>[],
-  ): BatchResponse<string[]>[] => {
+  const fail = (requests: BatchRequest<ModeArgs>[]): BatchResponse<string[]>[] => {
     runs.count++;
     if (requests.some(({ args }) => args.mode === 'throw')) {
       throw new Error(`thrown ${runs.count}`);
     }
     return requests.map(({ key, args: { mode } }) => ({
       key,
-      error:
-        mode === 'missing'
-          ? new NotFoundException(`missing ${runs.count}`)
-          : new Error(`failed ${runs.count}`),
+      error: mode === 'missing' ? new NotFoundException(`missing ${runs.count}`) : new Error(`failed ${runs.count}`),
     }));
   };
 
@@ -145,9 +134,7 @@ describe('errorTtlMs', () => {
       return SomeResolver;
     };
     expect(decorate({ errorTtlMs: 5 })).toThrow('errorTtlMs needs ttlMs');
-    expect(decorate({ ttlMs: 5, errorTtlMs: 0.5 })).toThrow(
-      'SomeResolver.find: errorTtlMs must be a whole number',
-    );
+    expect(decorate({ ttlMs: 5, errorTtlMs: 0.5 })).toThrow('SomeResolver.find: errorTtlMs must be a whole number');
     expect(decorate({ ttlMs: -1 })).toThrow('ttlMs must be a whole number');
   });
 });

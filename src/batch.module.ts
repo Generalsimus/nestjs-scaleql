@@ -1,16 +1,6 @@
-import {
-  type DynamicModule,
-  type FactoryProvider,
-  Module,
-  type ModuleMetadata,
-  type Provider,
-} from '@nestjs/common';
+import { type DynamicModule, type FactoryProvider, Module, type ModuleMetadata, type Provider } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
-import {
-  BATCH_MODULE_OPTIONS,
-  type BatchModuleAsyncOptions,
-  type BatchModuleOptions,
-} from './batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleAsyncOptions, type BatchModuleOptions } from './batch-module.options.js';
 import { BatchRegistry } from './batching/batch-registry.service.js';
 import { BatchRunner } from './batching/batch-runner.service.js';
 import { BatchService } from './batching/batch.service.js';
@@ -44,16 +34,11 @@ export class BatchModule {
   }
 }
 
-function createModule({
-  imports = [],
-  inject,
-  useFactory,
-}: BatchModuleAsyncOptions): DynamicModule {
+function createModule({ imports = [], inject, useFactory }: BatchModuleAsyncOptions): DynamicModule {
   const optionsProvider: FactoryProvider<BatchModuleOptions> = {
     provide: BATCH_MODULE_OPTIONS,
     inject,
-    useFactory: async (...dependencies: unknown[]) =>
-      checkModuleOptions(await useFactory(...dependencies)),
+    useFactory: async (...dependencies: unknown[]) => checkModuleOptions(await useFactory(...dependencies)),
   };
   const tracingProvider: FactoryProvider<Tracing> = {
     provide: Tracing,

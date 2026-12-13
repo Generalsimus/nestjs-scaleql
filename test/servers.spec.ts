@@ -6,13 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { RedisConnections } from '../src/redis/redis-connections.js';
 import { RedisTransport } from '../src/redis/redis-transport.js';
 import { BatchMutation, BatchQuery, type BatchRequest } from '../src/index.js';
-import {
-  ModeArgs,
-  newPrefix,
-  redisOptions,
-  redisUrl,
-  startApp,
-} from './support/start-app.js';
+import { ModeArgs, newPrefix, redisOptions, redisUrl, startApp } from './support/start-app.js';
 
 const redis = new Redis(redisUrl);
 afterAll(() => redis.disconnect());
@@ -21,8 +15,7 @@ afterAll(() => redis.disconnect());
 const cutConnections = async (name: string) => {
   const clients = String(await redis.client('LIST')).split('\n');
   for (const client of clients) {
-    const id =
-      / name=(\S*)/.exec(client)?.[1] === name && /id=(\d+)/.exec(client);
+    const id = / name=(\S*)/.exec(client)?.[1] === name && /id=(\d+)/.exec(client);
     if (id) await redis.client('KILL', 'ID', Number(id[1]));
   }
 };
@@ -155,39 +148,34 @@ describe('several servers', () => {
   });
 
   // `retryStrategy` is not for a cluster, which connects again at once.
-  it.skipIf(redisOptions.cluster)(
-    'never runs a request whose client already got an error',
-    async () => {
-      const runs: string[] = [];
-      @Resolver()
-      class LateResolver {
-        @BatchMutation(() => String, () => ModeArgs)
-        late(requests: BatchRequest<ModeArgs>[]) {
-          runs.push(...requests.map(({ args }) => args.mode));
-          return requests.map(({ key }) => ({ key, data: 'ok' }));
-        }
+  it.skipIf(redisOptions.cluster)('never runs a request whose client already got an error', async () => {
+    const runs: string[] = [];
+    @Resolver()
+    class LateResolver {
+      @BatchMutation(() => String, () => ModeArgs)
+      late(requests: BatchRequest<ModeArgs>[]) {
+        runs.push(...requests.map(({ args }) => args.mode));
+        return requests.map(({ key }) => ({ key, data: 'ok' }));
       }
-      const prefix = newPrefix();
-      const { ask } = await startApp([LateResolver], {
-        prefix,
-        timeoutMs: 300,
-        redis: {
-          ...redisOptions,
-          connectionName: prefix,
-          // Stays away for longer than the timeout.
-          retryStrategy: () => 1_000,
-        },
-      });
-      await cutConnections(prefix);
-      await sleep(50);
-      expect(await ask('mutation { late(mode: "a") }')).toContain(
-        'no batch result after',
-      );
-      await sleep(1_500);
-      expect(await ask('mutation { late(mode: "b") }')).toBe('ok');
-      expect(runs).toEqual(['b']);
-    },
-  );
+    }
+    const prefix = newPrefix();
+    const { ask } = await startApp([LateResolver], {
+      prefix,
+      timeoutMs: 300,
+      redis: {
+        ...redisOptions,
+        connectionName: prefix,
+        // Stays away for longer than the timeout.
+        retryStrategy: () => 1_000,
+      },
+    });
+    await cutConnections(prefix);
+    await sleep(50);
+    expect(await ask('mutation { late(mode: "a") }')).toContain('no batch result after');
+    await sleep(1_500);
+    expect(await ask('mutation { late(mode: "b") }')).toBe('ok');
+    expect(runs).toEqual(['b']);
+  });
 
   it('waits for a Redis that starts after it', async () => {
     @Resolver()
@@ -204,10 +192,7 @@ describe('several servers', () => {
       client.on('error', () => server.destroy());
       server.on('error', () => client.destroy());
     });
-    const listen = (on: number) =>
-      new Promise<void>((resolve) =>
-        lateRedis.listen(on, '127.0.0.1', resolve),
-      );
+    const listen = (on: number) => new Promise<void>((resolve) => lateRedis.listen(on, '127.0.0.1', resolve));
     await listen(0);
     const { port: latePort } = lateRedis.address() as AddressInfo;
     await new Promise((resolve) => lateRedis.close(resolve));

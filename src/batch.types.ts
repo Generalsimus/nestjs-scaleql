@@ -90,9 +90,7 @@ export interface BatchRequest<TArgs, TUser extends BatchUser = BatchUser> {
 }
 
 /** The answer to the request with the same `key`. An error fails only that request. */
-export type BatchResponse<TData> =
-  | { key: string; data: TData; error?: undefined }
-  | { key: string; error: Error; data?: undefined };
+export type BatchResponse<TData> = { key: string; data: TData; error?: undefined } | { key: string; error: Error; data?: undefined };
 
 /** A resolver method that receives the whole batch. Responses can be in any order. */
 export type BatchMethod<TArgs, TData = unknown> = (

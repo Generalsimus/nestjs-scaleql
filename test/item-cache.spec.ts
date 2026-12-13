@@ -1,11 +1,4 @@
-import {
-  ArgsType,
-  Field,
-  InputType,
-  Int,
-  ObjectType,
-  Resolver,
-} from '@nestjs/graphql';
+import { ArgsType, Field, InputType, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
 import { BatchQuery, type BatchRequest } from '../src/index.js';
 import { IdsArgs, startApp } from './support/start-app.js';
@@ -116,12 +109,8 @@ describe('elements of the item cache', () => {
 
   it('tells objects apart by their fields', async () => {
     const { ask } = await startApp([ElementsResolver]);
-    expect(
-      await ask(`{ byRef(refs: [${book}, ${user}, ${book}]) { label } }`),
-    ).toEqual([{ label: 'book 1' }, { label: 'user 2' }]);
-    expect(await ask(`{ byRef(refs: [${user}]) { label } }`)).toEqual([
-      { label: 'user 2' },
-    ]);
+    expect(await ask(`{ byRef(refs: [${book}, ${user}, ${book}]) { label } }`)).toEqual([{ label: 'book 1' }, { label: 'user 2' }]);
+    expect(await ask(`{ byRef(refs: [${user}]) { label } }`)).toEqual([{ label: 'user 2' }]);
   });
 
   it('tells dates apart by their milliseconds', async () => {
@@ -136,16 +125,12 @@ describe('elements of the item cache', () => {
   it('caches with the args the client sent', async () => {
     const { ask } = await startApp([ElementsResolver]);
     for (const page of [1, 2, 1]) {
-      expect(
-        await ask(`{ byPage(ids: [1], page: ${page}) { label } }`),
-      ).toEqual([{ label: `page ${page}` }]);
+      expect(await ask(`{ byPage(ids: [1], page: ${page}) { label } }`)).toEqual([{ label: `page ${page}` }]);
     }
   });
 
   it('refuses private items in a public request', async () => {
     const { ask } = await startApp([ElementsResolver]);
-    expect(await ask('{ mixedKeys(ids: [1]) { label } }', { id: 1 })).toContain(
-      "itemCache.key uses the user, but key doesn't",
-    );
+    expect(await ask('{ mixedKeys(ids: [1]) { label } }', { id: 1 })).toContain("itemCache.key uses the user, but key doesn't");
   });
 });
