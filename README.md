@@ -1,9 +1,21 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-dark.png">
+  <img src="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-light.png" width="800" alt="Requests from three servers meet in Redis and go to your method as one batch">
+</picture>
+
 # nestjs-scaleql
 
+Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis
+
 [![npm version](https://img.shields.io/npm/v/nestjs-scaleql)](https://www.npmjs.com/package/nestjs-scaleql)
+[![tests](https://img.shields.io/github/actions/workflow/status/Generalsimus/nestjs-scaleql/publish.yml?branch=main&label=tests)](https://github.com/Generalsimus/nestjs-scaleql/actions/workflows/publish.yml)
 [![license](https://img.shields.io/npm/l/nestjs-scaleql)](https://github.com/Generalsimus/nestjs-scaleql/blob/main/LICENSE)
 
-Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis
+[Install](#install) · [Quick start](#quick-start) · [Caching](#caching) · [Users](#users-and-private-data) · [Mutations](#mutations) · [Relations](#relations) · [API](#api)
+
+</div>
 
 When 100 people open the same page, a normal resolver runs 100 times. With this package, the requests wait in Redis for a few milliseconds, and then your method runs **once** for all of them, even if they arrived at different servers.
 
@@ -12,25 +24,14 @@ Without:  100 requests  →  100 resolver calls  →  100 database queries
 With:     100 requests  →    1 resolver call   →    1 database query
 ```
 
-- **Batching** of queries and mutations from all users and servers
+## Features
+
+- **[Batching](#quick-start)** of queries and mutations from all users and servers
 - **Merging** of identical queries, so they run only once
-- **Caching** of whole answers, single items and errors
-- **Relations** such as `author.books`, without the N+1 problem
-- **Private data stays private:** users never share data unless you allow it
-
-## Contents
-
-- [When to use it](#when-to-use-it)
-- [Install](#install)
-- [Quick start](#quick-start)
-- [Caching](#caching)
-- [Users and private data](#users-and-private-data)
-- [Mutations](#mutations)
-- [Relations](#relations)
-- [API](#api)
-- [Good to know](#good-to-know)
-- [Contributing](#contributing)
-- [License](#license)
+- **[Caching](#caching)** of whole answers, single items and errors
+- **[Relations](#relations)** such as `author.books`, without the N+1 problem
+- **[Private data stays private](#users-and-private-data):** users never share data unless you allow it
+- **[Type-safe](#relations):** TypeScript checks the arguments of your methods and the names in relations
 
 ## When to use it
 
@@ -197,8 +198,7 @@ Every request in a batch then has its own `user`, and two users never share an a
 | `({ ids }) => ids.join()`                                            | everyone                        |
 | `({ ids }, user: User \| null) => JSON.stringify([user?.role, ids])` | everyone with the same role     |
 
-> [!WARNING]
-> A key without the user makes the answer public. Put everything in it that changes the result.
+> **Careful:** a key without the user makes the answer public. Put everything in it that changes the result.
 
 If you forget the user in a key, your method gets `user: null`. It then finds no data, instead of giving one user the data of another.
 

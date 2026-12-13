@@ -7,9 +7,11 @@
     "nestjs",
     "graphql",
     "batch",
+    "batching",
     "dataloader",
     "redis",
     "cache",
+    "caching",
     "n+1"
   ],
   "license": "MIT",
