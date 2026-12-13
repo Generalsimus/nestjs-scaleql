@@ -12,6 +12,7 @@ import {
   type Reply,
 } from '../redis/redis-transport.js';
 import { toError } from '../serialization/to-error.js';
+import { Tracing } from '../tracing/tracing.service.js';
 import { type Answer, toAnswer } from './answers.js';
 import type { Batch } from './batch-definition.js';
 import { executeBatch, mergeByKey } from './execute-batch.js';
@@ -25,6 +26,7 @@ export class BatchRunner {
   constructor(
     @Inject(RedisTransport) private readonly transport: RedisTransport,
     @Inject(RedisCache) private readonly cache: RedisCache,
+    @Inject(Tracing) private readonly tracing: Tracing,
     @Inject(BATCH_MODULE_OPTIONS) { errorTtlMs = 0 }: BatchModuleOptions,
   ) {
     this.errorTtlMs =
@@ -40,7 +42,11 @@ export class BatchRunner {
     const { name, method, hook } = batch;
     try {
       const afterRun = hook?.(requests);
-      const results = await executeBatch(name, requests, method, this.logger);
+      const { results, trace } = await this.tracing.runBatch(
+        name,
+        requests,
+        () => executeBatch(name, requests, method, this.logger),
+      );
 
       const answers = new Map<string, Answer>();
       const errorTtlMs = batch.errorTtlMs ?? this.errorTtlMs;
@@ -56,7 +62,7 @@ export class BatchRunner {
       await afterRun?.(results);
 
       await Promise.all(
-        [...toReplies(requests, answers)].map(([server, replies]) =>
+        [...toReplies(requests, answers, trace)].map(([server, replies]) =>
           this.transport.reply(server, [...replies.values()], expireMs),
         ),
       );
@@ -82,14 +88,16 @@ export class BatchRunner {
 function toReplies(
   requests: QueuedRequest[],
   answers: Map<string, Answer>,
+  trace: string | undefined,
 ): Map<string, Map<string, Reply>> {
   const servers = new Map<string, Map<string, Reply>>();
   for (const { id, key, replyTo } of requests) {
     const replies = servers.get(replyTo) ?? new Map<string, Reply>();
     servers.set(replyTo, replies);
     const reply = replies.get(key);
+    const { message } = answers.get(key)!;
     if (reply) reply.ids.push(id);
-    else replies.set(key, { ids: [id], message: answers.get(key)!.message });
+    else replies.set(key, { ids: [id], message, trace });
   }
   return servers;
 }

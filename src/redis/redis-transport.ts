@@ -17,6 +17,8 @@ export interface QueuedRequest {
   user: BatchUser | null;
   /** 0 when the response is not cached. */
   cacheTtlMs: number;
+  /** The span that waits for the answer, in an app with tracing. */
+  trace?: string;
   /** Redis list of the server that is holding the client's request. */
   replyTo: string;
 }
@@ -26,6 +28,8 @@ export interface Reply {
   ids: number[];
   /** The encoded result. */
   message: string;
+  /** The span of the batch, in an app with tracing. */
+  trace?: string;
 }
 
 /** A request, ready to be queued. */

@@ -1,0 +1,77 @@
+---
+title: Trace batched requests with OpenTelemetry
+description: See in your traces how long a GraphQL request waited, which batch answered it and which database queries ran, also when another server ran the batch.
+---
+
+# Tracing
+
+A batch answers many requests, and often another server runs it. In a normal trace you would only see that a request waited. With [OpenTelemetry](https://opentelemetry.io/docs/languages/js/), you also see **why**: the batch and its database queries.
+
+There is nothing to set in this package. It finds OpenTelemetry in your app and uses it. Without OpenTelemetry, nothing is recorded.
+
+## Turn it on
+
+Does your app use OpenTelemetry already? Then you are done. If not, install it:
+
+```sh
+npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
+```
+
+Start your app with it. No code changes are needed:
+
+```sh
+node --import @opentelemetry/auto-instrumentations-node/register dist/main.js
+```
+
+Started like this, OpenTelemetry keeps a NestJS app with shutdown hooks from stopping. So let Nest end the process in `main.ts`:
+
+```ts
+app.enableShutdownHooks(undefined, { useProcessExit: true });
+```
+
+The traces go to `http://localhost:4318`, where tools such as Jaeger or Grafana listen. To only print them, set `OTEL_TRACES_EXPORTER=console`. The [OpenTelemetry docs](https://opentelemetry.io/docs/languages/js/exporters/) show how to send them somewhere else.
+
+## What you see
+
+```
+wait BooksResolver.getBooks            server A
+└─ batch BooksResolver.getBooks        server B
+   └─ SELECT … FROM books
+```
+
+| Span | Recorded | What it tells you |
+| --- | --- | --- |
+| `wait …` | for each request that waits | the time until it has its answer |
+| `batch …` | once for each batch | the time your method ran |
+
+An answer from the cache has no `wait`. If your trace has none, the cache answered.
+
+A batch also has two numbers:
+
+- **`scaleql.requests`** is how many requests it answered.
+- **`scaleql.unique_requests`** is how many of them your method received, after [equal ones were merged](/guide/keys).
+
+### One batch, many requests
+
+A span can have only one parent. So the batch is inside the trace of **one** request, and it is linked with the others. Open the link in a `wait` span to get to its batch. A batch has links to at most 100 requests, but every `wait` span has the link to its batch.
+
+### Errors
+
+When your method throws, the batch and the waiting requests are marked as failed. Only the type of the error is recorded, such as `TypeError`.
+
+## Private data
+
+The spans contain the name of the method, the two numbers and the type of an error. They have **no arguments, users, keys or error messages**.
+
+Other parts of OpenTelemetry can record more, for example the text of your database queries.
+
+## Record only a part
+
+An app with a lot of traffic normally records a part of its requests. This records 1 in 100:
+
+```sh
+OTEL_TRACES_SAMPLER=parentbased_traceidratio
+OTEL_TRACES_SAMPLER_ARG=0.01
+```
+
+A batch is recorded when at least one of its requests is.

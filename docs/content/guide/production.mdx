@@ -47,3 +47,5 @@ this.logger.log(`getBooks: ${requests.length} requests`);
 ```
 
 If most batches have one request, batching doesn't help this query. Use a smaller `maxWaitMs`, or only the cache.
+
+With [tracing](/guide/tracing), you see the same for every batch, and how long each request waited.

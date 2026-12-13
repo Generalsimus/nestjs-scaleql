@@ -22,6 +22,8 @@ import { RedisCache } from './redis/redis-cache.js';
 import { RedisConnections } from './redis/redis-connections.js';
 import { RedisTransport } from './redis/redis-transport.js';
 import { relationResolvers } from './relations/relation-resolver.js';
+import { loadOpenTelemetry } from './tracing/load-open-telemetry.js';
+import { Tracing } from './tracing/tracing.service.js';
 import { RequestUserService } from './users/request-user.service.js';
 
 /**
@@ -53,6 +55,10 @@ function createModule({
     useFactory: async (...dependencies: unknown[]) =>
       checkModuleOptions(await useFactory(...dependencies)),
   };
+  const tracingProvider: FactoryProvider<Tracing> = {
+    provide: Tracing,
+    useFactory: async () => new Tracing(await loadOpenTelemetry()),
+  };
   const moduleImports: ModuleMetadata['imports'] = [
     DiscoveryModule,
     ...imports,
@@ -66,6 +72,7 @@ function createModule({
     get providers(): Provider[] {
       return [
         optionsProvider,
+        tracingProvider,
         RedisConnections,
         RedisTransport,
         RedisCache,

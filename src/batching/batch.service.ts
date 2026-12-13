@@ -20,6 +20,7 @@ import {
 } from '../redis/redis-transport.js';
 import { decodeResult } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
+import { Tracing } from '../tracing/tracing.service.js';
 import type { Batch } from './batch-definition.js';
 import { BatchRunner } from './batch-runner.service.js';
 import { BACKUP_MS, FlushTimers } from './flush-timers.js';
@@ -30,7 +31,7 @@ import { RunningWork } from './running-work.js';
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
 /** One client's request, before it is queued. */
-export type ClientRequest = Omit<QueuedRequest, 'id' | 'replyTo'>;
+export type ClientRequest = Omit<QueuedRequest, 'id' | 'replyTo' | 'trace'>;
 
 /** Decides when a batch runs: when it is full or its time is up. */
 @Injectable()
@@ -47,6 +48,7 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
     @Inject(RedisTransport) private readonly transport: RedisTransport,
     @Inject(RedisCache) private readonly cache: RedisCache,
     @Inject(BatchRunner) private readonly runner: BatchRunner,
+    @Inject(Tracing) private readonly tracing: Tracing,
     @Inject(BATCH_MODULE_OPTIONS)
     { timeoutMs = DEFAULT_TIMEOUT_MS }: BatchModuleOptions,
   ) {
@@ -55,9 +57,11 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.transport.connect(({ ids, message }) => {
+      await this.transport.connect(({ ids, message, trace }) => {
         // Decoded for each client, so none can change the data of another.
-        for (const id of ids) this.pending.settle(id, decodeResult(message));
+        for (const id of ids) {
+          this.pending.settle(id, decodeResult(message), trace);
+        }
       });
     } catch (error) {
       this.transport.close();
@@ -91,12 +95,18 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
     }
 
     const lifetimeMs = this.toLifetimeMs(batch);
+    const wait = this.tracing.startWait(batch.name);
     const { id, result } = this.pending.add(
       lifetimeMs,
       `${batch.name}: no batch result after ${lifetimeMs} ms`,
+      wait,
     );
     try {
-      const encoded = this.encode(batch, { ...request, id });
+      const encoded = this.encode(batch, {
+        ...request,
+        id,
+        trace: wait?.trace,
+      });
       this.outbox.add(
         batch.name,
         encoded,

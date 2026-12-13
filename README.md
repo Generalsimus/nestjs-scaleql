@@ -34,6 +34,7 @@ With:     100 requests  →    1 resolver call   →    1 database query
 - **[Caching](#caching)** of whole answers, single items and errors
 - **[Relations](#relations)** such as `author.books`, without the N+1 problem
 - **[Private data stays private](#users-and-private-data):** users never share data unless you allow it
+- **[Tracing](https://generalsimus.github.io/nestjs-scaleql/guide/tracing)** with OpenTelemetry, also when another server ran the batch
 - **[Type-safe](#relations):** TypeScript checks the arguments of your methods and the names in relations
 
 ## When to use it
