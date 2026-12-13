@@ -152,6 +152,11 @@ code {
   outline-offset: 2px;
 }
 
+/* Gets the focus on every new page. A frame around all of it would not help. */
+#content {
+  outline: none;
+}
+
 .skip {
   position: absolute;
   top: -60px;

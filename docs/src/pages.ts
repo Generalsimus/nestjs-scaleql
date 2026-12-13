@@ -26,11 +26,18 @@ export function loadPage(path: string): Promise<Page> | undefined {
   const known = promises.get(path);
   if (known) return known;
 
-  const promise = load().then((page) => {
-    // Tells React that it can use the page at once, without a loading state.
-    Object.assign(promise, { status: 'fulfilled', value: page });
-    return page;
-  });
+  const promise = load().then(
+    (page) => {
+      // Tells React that it can use the page at once, without a loading state.
+      Object.assign(promise, { status: 'fulfilled', value: page });
+      return page;
+    },
+    (error: unknown) => {
+      // The next try loads it again.
+      promises.delete(path);
+      throw error;
+    },
+  );
   promises.set(path, promise);
   return promise;
 }
@@ -38,6 +45,9 @@ export function loadPage(path: string): Promise<Page> | undefined {
 /** Suspends while the page loads. */
 export function usePage(path: string): Page | undefined {
   const promise = loadPage(path);
+  // After an update of the site, the files of the old version are gone. The
+  // address is already the new one, so this opens the page in the new version.
+  promise?.catch(() => location.reload());
   return promise && use(promise);
 }
 

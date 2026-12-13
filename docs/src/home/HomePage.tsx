@@ -14,7 +14,7 @@ import { Station } from './Station.tsx';
 export function HomePage() {
   return (
     <>
-      <main id="content" className={styles.home}>
+      <main id="content" tabIndex={-1} className={styles.home}>
         <header className={styles.hero}>
           <h1>Many GraphQL requests. One call to your resolver.</h1>
           <div>

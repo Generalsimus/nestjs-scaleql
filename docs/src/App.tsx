@@ -5,10 +5,14 @@ import { DocsPage } from './layout/DocsPage.tsx';
 import { Header } from './layout/Header.tsx';
 import { pageInfo } from './page-info.ts';
 import { cleanPath } from './site.ts';
+import { useFocusNewPage } from './useFocusNewPage.ts';
+import { usePreload } from './usePreload.ts';
 
 export function App() {
   const location = useLocation();
   const path = cleanPath(location.pathname);
+  usePreload();
+  useFocusNewPage(path);
 
   useEffect(() => {
     let current = true;

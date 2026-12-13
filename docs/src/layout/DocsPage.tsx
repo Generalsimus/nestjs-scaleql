@@ -20,7 +20,7 @@ export function DocsPage({ path }: { path: string }) {
       <div className={styles.sidebar}>
         <SidebarLinks label="Pages" />
       </div>
-      <main id="content" className={styles.main}>
+      <main id="content" tabIndex={-1} className={styles.main}>
         {page && (
           <>
             <FoldedTableOfContents key={path} entries={page.tableOfContents} />
