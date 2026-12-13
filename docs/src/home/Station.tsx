@@ -18,6 +18,7 @@ export function Station(props: StationProps) {
 
   return (
     <section id={id} className={styles.station}>
+      <i className={styles.sign} data-sign aria-hidden="true" />
       <div className={styles.text}>
         <h2>{title}</h2>
         <p>{children}</p>
