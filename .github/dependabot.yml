@@ -16,6 +16,14 @@ updates:
       - dependency-name: graphql
         update-types: ['version-update:semver-major']
 
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: weekly
+    groups:
+      docs:
+        patterns: ['*']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

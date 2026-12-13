@@ -1,0 +1,16 @@
+.heading a {
+  margin-left: 0.35em;
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0;
+}
+
+.heading:hover a,
+.heading a:focus-visible {
+  opacity: 1;
+}
+
+.heading a:hover {
+  color: var(--link);
+}

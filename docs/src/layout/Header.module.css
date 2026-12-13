@@ -1,0 +1,176 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+  border-bottom: 1px solid var(--divider);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  height: var(--header-height);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 30px;
+  height: 30px;
+}
+
+.nav {
+  display: flex;
+  gap: 24px;
+  align-self: stretch;
+  margin-right: 8px;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  padding-top: 3px;
+  border-bottom: 3px solid transparent;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  border-color: var(--rail);
+}
+
+.nav a[aria-current] {
+  border-color: var(--line-blue);
+}
+
+.search,
+.menuButton {
+  min-height: 44px;
+  padding: 2px 16px 0;
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.search:hover,
+.menuButton:hover {
+  border-color: var(--outline);
+  color: var(--ink);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 230px;
+  border: 1px solid var(--rail);
+}
+
+.search svg {
+  width: 19px;
+  height: 19px;
+  margin-top: -2px;
+}
+
+.search kbd {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.menuButton {
+  display: none;
+}
+
+.menu {
+  max-height: calc(100dvh - var(--header-height));
+  padding: 20px;
+  overflow-y: auto;
+  border-top: 1px solid var(--divider);
+}
+
+@media (max-width: 960px) {
+  .bar {
+    gap: 10px;
+    padding: 0 20px;
+  }
+
+  .nav,
+  .search kbd {
+    display: none;
+  }
+
+  .search {
+    width: auto;
+  }
+
+  .menuButton {
+    display: block;
+    color: var(--ink);
+  }
+
+  /* Big enough for a finger. */
+  .menu nav a {
+    padding-block: 11px 9px;
+  }
+
+  .menu nav a[aria-current]::before {
+    top: 13px;
+  }
+}
+
+@media (min-width: 961px) {
+  .menu {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .search {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .search span {
+    display: none;
+  }
+
+  .search svg {
+    margin: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .bar {
+    gap: 6px;
+    padding: 0 16px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .menuButton {
+    padding: 2px 12px 0;
+  }
+}

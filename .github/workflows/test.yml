@@ -41,3 +41,26 @@ jobs:
         run: |
           ./test/support/start-cluster.sh
           npm run test:cluster
+
+  docs:
+    name: Build Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      # The docs check their code samples against the package.
+      - name: Install dependencies
+        run: npm ci && npm ci --prefix docs
+
+      - name: Build the docs
+        run: npm run build --prefix docs

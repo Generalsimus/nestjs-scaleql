@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- The picture at the top of the package's README. README.md says how to make
+     it. Add ?dark to the address for the dark one. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="../node_modules/@fontsource-variable/overpass/index.css"
+    />
+    <link rel="stylesheet" href="../src/styles/base.css" />
+    <style>
+      html,
+      body {
+        background: transparent;
+      }
+      body {
+        box-sizing: border-box;
+        position: relative;
+        width: 1200px;
+        height: 400px;
+        overflow: hidden;
+        background: var(--paper);
+        border: 2px solid var(--divider);
+        border-radius: 24px;
+      }
+      .brand {
+        position: absolute;
+        top: 34px;
+        left: 48px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        font-size: 38px;
+        font-weight: 800;
+      }
+      .brand img {
+        width: 50px;
+        height: 50px;
+      }
+      svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        fill: none;
+        stroke: var(--line-ink);
+        stroke-width: 12;
+        stroke-linejoin: round;
+      }
+      .station {
+        fill: var(--paper);
+        stroke-width: 8;
+      }
+      .request {
+        fill: var(--line-yellow);
+        stroke: var(--line-ink);
+        stroke-width: 4;
+      }
+      text {
+        fill: var(--ink);
+        stroke: none;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      .note {
+        fill: var(--text-2);
+        font-size: 24px;
+        font-weight: 500;
+      }
+      .middle {
+        text-anchor: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <img class="only-light" src="../public/logo.svg" alt="" />
+      <img class="only-dark" src="../public/logo-dark.svg" alt="" />
+      ScaleQL
+    </div>
+    <svg width="1200" height="400" viewBox="0 0 1200 400">
+      <path d="M190 150H470L552 232H690" style="stroke: var(--line-red)" />
+      <path d="M190 250H690" style="stroke: var(--line-blue)" />
+      <path d="M190 350H470L552 268H690" style="stroke: var(--line-green)" />
+      <path d="M690 250H1030" />
+      <rect class="station" x="662" y="202" width="56" height="96" rx="26" />
+      <circle class="station" cx="1030" cy="250" r="26" />
+      <g class="request">
+        <circle cx="240" cy="150" r="15" />
+        <circle cx="310" cy="150" r="15" />
+        <circle cx="430" cy="150" r="15" />
+        <circle cx="270" cy="250" r="15" />
+        <circle cx="390" cy="250" r="15" />
+        <circle cx="460" cy="250" r="15" />
+        <circle cx="230" cy="350" r="15" />
+        <circle cx="350" cy="350" r="15" />
+        <circle cx="420" cy="350" r="15" />
+        <circle cx="874" cy="250" r="15" />
+      </g>
+      <text x="48" y="160">Server 1</text>
+      <text x="48" y="260">Server 2</text>
+      <text x="48" y="360">Server 3</text>
+      <g class="middle">
+        <text x="690" y="346">Redis</text>
+        <text class="note" x="874" y="212">one batch</text>
+        <text x="1030" y="322">Your method</text>
+        <text class="note" x="1030" y="356">runs once</text>
+      </g>
+    </svg>
+    <script>
+      if (location.search === '?dark')
+        document.documentElement.dataset.theme = 'dark';
+    </script>
+  </body>
+</html>

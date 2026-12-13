@@ -1,0 +1,56 @@
+---
+title: TypeScript types and exports
+description: The TypeScript types of requests, responses and users in nestjs-scaleql, and a list of everything that the package exports.
+---
+
+# Types
+
+## BatchRequest
+
+One request inside a batch.
+
+```ts
+interface BatchRequest<TArgs, TUser extends BatchUser = BatchUser> {
+  key: string;
+  args: TArgs;
+  user: TUser | null;
+}
+```
+
+- **`key`** is unique within the batch. Return it with the answer.
+- **`user`** is `null` for guests, and when the key doesn't use the user. Name your own type to use more than the id: `BatchRequest<OrdersArgs, User>`.
+
+## BatchResponse
+
+The answer to one request: either `data` or `error`.
+
+```ts
+type BatchResponse<TData> =
+  | { key: string; data: TData }
+  | { key: string; error: Error };
+```
+
+For `@BatchQuery()`, `TData` is a list, like `Book[]`. Exceptions such as `NotFoundException` keep their status and message.
+
+## BatchUser
+
+What the `user` option has to return at least.
+
+```ts
+interface BatchUser {
+  id: string | number;
+}
+```
+
+## All exports
+
+| Name | Description |
+| --- | --- |
+| `BatchModule` | [Options of `BatchModule`](/reference/module) |
+| `BatchQuery`, `BatchMutation`, `Relation` | Decorators |
+| `clearCache`, `clearCacheMany` | [How to clear the cache](/reference/clear-cache) |
+| `BatchModuleOptions`, `BatchModuleAsyncOptions`, `BatchRedisOptions` | Options of the module |
+| `BatchQueryOptions`, `BatchMutationOptions`, `BatchItemCacheOptions`, `RelationOptions` | Options of the decorators |
+| `BatchOptions` | What queries and mutations have in common |
+| `BatchKeyFunction`, `BatchWeightFunction`, `BatchTtlFunction`, `BatchErrorTtlFunction` | Types of `key`, `weight`, `ttlMs` and `errorTtlMs` |
+| `BatchRequest`, `BatchResponse`, `BatchUser` | See above |

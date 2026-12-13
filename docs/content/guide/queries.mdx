@@ -1,0 +1,83 @@
+---
+title: Batch GraphQL queries in NestJS
+description: Write batch queries that load everything in one database call. Find a single item, report an error for one request, and limit the size of a batch.
+---
+
+# Batch queries
+
+`@BatchQuery()` always returns a **list**. The GraphQL query gets the name of your method.
+
+## Load everything in one call
+
+The point of a batch is to ask the database once. Collect all ids, load them together, then give each request its part:
+
+```ts file=queries.ts#one-load {4-5}
+```
+
+The answers can be in any order, because the `key` connects them. What matters is that **every** request gets one.
+
+<Callout kind="tip" title="Tip">
+
+Don't call the database inside `requests.map()`. That gives you one query per request again. The same is true for mutations: `Promise.all()` sends the queries together, but it is still one for each request.
+
+</Callout>
+
+## Find a single item
+
+`findOne` adds a second GraphQL query to the same method:
+
+```ts file=queries.ts#find-one {2}
+```
+
+Clients can now use both:
+
+```graphql
+{
+  getBooks(ids: [1, 2]) { title }  # a list
+  getBook(ids: [1]) { title }      # the first item, or null
+}
+```
+
+You don't write anything for the second one. It shares batches and cache with the first.
+
+## Report an error for one request
+
+Return `error` instead of `data`. Only that request fails, the rest of the batch is fine:
+
+```ts file=queries.ts#errors {10}
+```
+
+If your method **throws**, every request in the batch fails with that error.
+
+## Choose the waiting time
+
+| Option | Default | Higher | Lower |
+| --- | --- | --- | --- |
+| `maxWaitMs` | `20` | more requests per batch | faster answers |
+| `maxBatchWeight` | `100` | fewer method calls | smaller database queries |
+
+Start with the defaults. Change them only after you have looked at real traffic.
+
+## Limit the size of a batch
+
+Normally every request counts as 1. But a request with 500 ids is more work than one with a single id. With `weight` you say how much a request counts:
+
+```ts file=queries.ts#size {3-4}
+```
+
+| Waiting | New request | What happens |
+| --- | --- | --- |
+| 60 ids | 30 ids | it joins the batch, which now has 90 |
+| 60 ids | 40 ids | it joins, and the batch is full and runs at once |
+| 60 ids | 70 ids | the batch with 60 runs at once, the 70 start the next one |
+| nothing | 500 ids | it runs at once, alone |
+
+A request is **never split**, so one request can still be heavier than `maxBatchWeight`. To refuse such requests, limit the list in your `@ArgsType()` class, for example with `@ArrayMaxSize(100)` from `class-validator`.
+
+With an [item cache](/guide/caching#cache-every-item), `weight` only gets the elements that are not cached yet.
+
+## Guards, pipes and validation
+
+They work as usual, and they run for **each request** before it joins a batch. A request that your guard refuses never reaches Redis.
+
+All options are in the [`@BatchQuery()` reference](/reference/batch-query).

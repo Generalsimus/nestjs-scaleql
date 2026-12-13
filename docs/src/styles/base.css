@@ -1,0 +1,171 @@
+/* The look of a transit map: white paper, dark ink, and a few line colors that
+   always mean something. Red, blue and green are servers, and yellow is a
+   request. Blue also marks where you are and what you can open.
+   `npm run check` fails when two of these colors are too close to read. */
+:root {
+  color-scheme: light;
+
+  --ink: #14202e;
+  --text-2: #465363;
+  --link: #0f57bd;
+
+  --paper: #ffffff;
+  --surface: #f4f6f9;
+  --raised: #ffffff;
+  --selected: #e6effc;
+
+  /* From quiet to strong: between things, around things, around controls. */
+  --divider: #dde3ea;
+  --rail: #c3ccd6;
+  --outline: #76838f;
+
+  --line-red: #d93a2b;
+  --line-blue: #1667d9;
+  --line-green: #00855a;
+  --line-yellow: #f5b800;
+  --line-ink: #14202e;
+  --on-yellow: #14202e;
+
+  --tip: #edf4fe;
+  --tip-sign: #0f57bd;
+  --warning: #fff8e3;
+  --warning-sign: #805300;
+  --danger: #fef1ef;
+  --danger-sign: #b3261e;
+
+  --code-inline: #e9edf2;
+  --code-mark: #fff3cd;
+  --code-mark-line: #b07f00;
+
+  --shadow: 0 1px 2px rgb(20 32 46 / 6%), 0 12px 32px rgb(20 32 46 / 7%);
+
+  --page-width: 1360px;
+  --header-height: 64px;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+/* The map at night: a deep background, layers that get lighter as they come
+   closer, and lines that shine. */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ink: #e1e7ee;
+  --text-2: #a6b2bf;
+  --link: #8cbaff;
+
+  --paper: #0b0e13;
+  --surface: #141920;
+  --raised: #1d242d;
+  --selected: #152845;
+
+  --divider: #242c36;
+  --rail: #38434f;
+  --outline: #6b7a8a;
+
+  --line-red: #ff5d50;
+  --line-blue: #4b93ff;
+  --line-green: #26c98b;
+  --line-yellow: #ffc933;
+  /* A long white line would be too bright at night. */
+  --line-ink: #b9c4d0;
+
+  --tip: #101d30;
+  --tip-sign: #8cbaff;
+  --warning: #211b0c;
+  --warning-sign: #ffc933;
+  --danger: #291417;
+  --danger-sign: #ff9288;
+
+  --code-inline: #212932;
+  --code-mark: #2a2410;
+  --code-mark-line: #ffc933;
+
+  --shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 16px 40px rgb(0 0 0 / 45%);
+}
+
+::selection {
+  background: var(--line-blue);
+  color: var(--paper);
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-top: calc(var(--header-height) + 24px);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Overpass Variable', system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+code {
+  font-family: var(--mono);
+  /* Beginners should see ===, not one joined symbol. */
+  font-variant-ligatures: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--line-blue);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  top: -60px;
+  left: 16px;
+  z-index: 20;
+  padding: 10px 16px;
+  background: var(--paper);
+}
+
+.skip:focus {
+  top: 8px;
+}
+
+[data-theme='dark'] .only-light,
+:root:not([data-theme='dark']) .only-dark {
+  display: none;
+}

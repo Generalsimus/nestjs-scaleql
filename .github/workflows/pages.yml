@@ -1,0 +1,60 @@
+# Puts the docs on https://generalsimus.github.io/nestjs-scaleql/
+name: Deploy Docs
+
+on:
+  push:
+    branches: [main]
+    # The docs check their code samples against the package, so its code counts too.
+    paths: ['docs/**', 'src/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+# One deployment at a time; a newer push waits for the running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      - name: Install dependencies
+        run: npm ci && npm ci --prefix docs
+
+      - name: Build the docs
+        run: npm run build --prefix docs
+        env:
+          SITE_URL: https://generalsimus.github.io/nestjs-scaleql
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

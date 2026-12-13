@@ -1,0 +1,42 @@
+---
+title: How GraphQL request batching works
+description: Follow a GraphQL request from the client, through the queue in Redis, to your method and back. See when a batch runs and what happens if a server stops.
+---
+
+# How it works
+
+Every batched request takes the same path. Knowing it makes all the options easy to understand.
+
+<RequestPath />
+
+## When a batch runs
+
+A batch runs as soon as one of these happens:
+
+- **Its time is up.** A request never waits longer than `maxWaitMs` for its batch to start.
+- **It is full.** When the waiting requests reach `maxBatchWeight`, the batch runs at once. Every request counts as 1, unless you set its [`weight`](/guide/queries#limit-the-size-of-a-batch).
+
+Only one server runs each batch. Taking the requests out of Redis is a single atomic step, so no request runs twice.
+
+## Merging and caching are different
+
+Both avoid work, but at different moments:
+
+| Compare | Merging | Caching |
+| --- | --- | --- |
+| Helps when | identical requests wait **at the same time** | the same request comes **again later** |
+| Lasts | one batch | as long as you set |
+| On by default | for queries | no |
+| Can return old data | no | yes |
+
+Both use the [request key](/guide/keys) to see whether two requests are the same.
+
+## Across many servers
+
+The queue is in Redis, not in the memory of a server. Requests from different servers land in the same batch. The server that runs the batch sends each answer back to the server whose client is waiting.
+
+The server that started a batch also runs it when its time is up. If it stops **before** that, another server with a waiting request runs the batch. If it crashes **while** running a batch, those requests are lost: the clients get an error after `timeoutMs`. They are not tried again, because running a mutation twice could be worse.
+
+## What travels through Redis
+
+Arguments, users and results are stored as data, not as live objects. `Date`, `Map` and `null` arrive intact. A class instance arrives as a **plain object**, without its methods and getters. Objects that keep their value hidden, such as a `URL`, don't work as arguments. Return finished data from your method, not objects that still have to compute something.

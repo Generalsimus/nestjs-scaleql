@@ -1,0 +1,49 @@
+---
+title: Production checklist and known limits
+description: What to check before you use nestjs-scaleql in production, and its known limits, such as a crash during a batch, Redis downtime and full memory.
+---
+
+# Going to production
+
+## Checklist
+
+- **The `user` option is set** and returns a small object with an `id`.
+- **Every key you wrote contains what the method uses from the user.** A key without the user makes the answer public.
+- **No relation leads from a public model to a protected query.**
+- **Only mutations that may be merged have a `key`.** Without one, every mutation runs.
+- **Each app has its own `prefix`** if several apps use the same Redis. Otherwise they can take each other's requests.
+- **All servers run the same version** of your resolvers. During a deployment, an old server can run a request that a new one received.
+- **`app.enableShutdownHooks()` is called** in `main.ts`. A server that is stopped then finishes its running batches first.
+- **Redis has enough memory.** When it is full, it can throw away waiting requests. Use the setting `noeviction`, or leave room.
+- **Redis is not open to the internet.** It holds arguments, users and cached results.
+
+## Which Redis
+
+All of these passed our tests: Redis 5, 6.2, 7 and 8, Valkey 7.2 to 9.1, and Valkey clusters with three and six nodes. They are the versions that AWS ElastiCache offers.
+
+If your Redis user has limited rights, it needs these, with your own `prefix`:
+
+```
+~nestjs-scaleql:* +eval +evalsha +lrange +lset +rpush +blpop +del +pexpire +time +get +set +info +ping
+```
+
+A cluster also needs `+cluster`.
+
+## Known limits
+
+| Limit | What it means for you |
+| --- | --- |
+| A crash loses the running batch | Its clients get an error after `timeoutMs`, 30 seconds by default. Nothing is tried again. |
+| Redis is required | Batched queries and mutations fail while it is down. A server that starts before Redis waits for it. |
+| Overlapping lists load twice | `[1, 2]` and `[2, 3]` in one batch both contain `2`. Remove duplicates in your method. |
+| One queue for each method | All requests of one method go through one Redis server, also in a cluster. In our test on one PC, a single Redis took more than 100,000 small requests per second. |
+
+## Measure it
+
+Log the size of your batches for a day:
+
+```ts
+this.logger.log(`getBooks: ${requests.length} requests`);
+```
+
+If most batches have one request, batching doesn't help this query. Use a smaller `maxWaitMs`, or only the cache.

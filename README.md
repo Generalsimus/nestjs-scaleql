@@ -13,7 +13,7 @@ Batching, caching and relations for NestJS GraphQL, shared across all your serve
 [![tests](https://img.shields.io/github/actions/workflow/status/Generalsimus/nestjs-scaleql/publish.yml?branch=main&label=tests)](https://github.com/Generalsimus/nestjs-scaleql/actions/workflows/publish.yml)
 [![license](https://img.shields.io/npm/l/nestjs-scaleql)](https://github.com/Generalsimus/nestjs-scaleql/blob/main/LICENSE)
 
-[Install](#install) · [Quick start](#quick-start) · [Caching](#caching) · [Users](#users-and-private-data) · [Mutations](#mutations) · [Relations](#relations) · [API](#api)
+**[Documentation](https://generalsimus.github.io/nestjs-scaleql/)** · [Install](#install) · [Quick start](#quick-start) · [Caching](#caching) · [Users](#users-and-private-data) · [Mutations](#mutations) · [Relations](#relations) · [API](#api)
 
 </div>
 
@@ -296,6 +296,8 @@ Remove cached answers or items. `key` is the function that the query has, and th
 - **After a timeout, a mutation may still have run.** Check before you send it again.
 - **Call `app.enableShutdownHooks()`**, so a server that is stopped finishes its batches first.
 - **Use the Redis setting `noeviction`**, or leave enough memory. A full Redis can throw away waiting requests.
+
+More help is in the docs: [going to production](https://generalsimus.github.io/nestjs-scaleql/guide/production) and [troubleshooting](https://generalsimus.github.io/nestjs-scaleql/guide/troubleshooting).
 
 ## Contributing
 

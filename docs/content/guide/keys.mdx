@@ -1,0 +1,43 @@
+---
+title: Request keys for batching and caching
+description: The request key decides which GraphQL requests are the same and which users share an answer. See the default, and learn when to write your own key.
+---
+
+# Request keys
+
+The key answers one question: **are these two requests the same?** Requests with the same key run once in a batch and share one cached answer.
+
+## The default
+
+Without the `key` option, the key of a query is a hash of all arguments **and the user**. The same arguments of the same user always give the same key, on every server and in any field order. Two users never share an answer. Guests have no user, so all guests share one.
+
+## Write your own
+
+Write a key when different arguments mean the same thing:
+
+```ts file=keys.ts#sorted {2-4}
+```
+
+<Callout kind="danger" title="Include everything that changes the result">
+
+If `language` were missing in this key, a German and an English request would share one answer, and one of them would be wrong.
+
+</Callout>
+
+## The key decides who shares
+
+As soon as you write a `key` for a query, it decides everything. The user is the second parameter:
+
+| Your key contains | Who shares the answer |
+| --- | --- |
+| no user | everyone |
+| `user?.id` | nobody, each user has their own |
+| `user?.role` | everyone with the same role |
+
+In mutations, the package always adds the user, whatever your key is. Without a key, every mutation runs. See [Users and private data](/guide/users).
+
+## Good habits
+
+- **Use `JSON.stringify([...])`** to join several values. With plain text, `'a:b' + ':' + 'c'` and `'a' + ':' + 'b:c'` give the same key.
+- **Add `user?.id` if the answer is private.** Without it, the answer is for everyone.
+- **Give the function a name** if you want to [clear the cache](/guide/clearing-cache) with it later.

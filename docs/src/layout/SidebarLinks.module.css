@@ -1,0 +1,59 @@
+.nav section + section {
+  margin-top: 28px;
+}
+
+.nav h2 {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* Each group is a line, and the current page is a station on it. */
+.nav ul {
+  margin: 0 0 0 7px;
+  padding: 0;
+  border-left: 4px solid var(--rail);
+  list-style: none;
+}
+
+.nav a {
+  position: relative;
+  display: block;
+  padding: 5px 8px 4px 18px;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.nav a[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: -11px;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--line-blue);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* Big enough for a finger, also on a large tablet. */
+@media (pointer: coarse) {
+  .nav a {
+    padding-block: 11px 9px;
+  }
+
+  .nav a[aria-current]::before {
+    top: 13px;
+  }
+}

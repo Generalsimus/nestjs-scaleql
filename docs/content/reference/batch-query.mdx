@@ -1,0 +1,87 @@
+---
+title: '@BatchQuery() decorator options'
+description: All options of the @BatchQuery() decorator for NestJS GraphQL, with types and defaults. Set the waiting time, batch size, request key and Redis cache.
+---
+
+# @BatchQuery()
+
+```ts
+@BatchQuery(itemType, argsType, options?)
+```
+
+A GraphQL query that returns a list. Replaces `@Query()` and `@Args()`.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `itemType` | `() => Type` | What the list contains, for example `() => Book` |
+| `argsType` | `() => Type` | A class with `@ArgsType()` |
+| `options` | `object` | See below. Takes all [NestJS query options](https://docs.nestjs.com/graphql/resolvers) too, like `name` and `description` |
+
+The method receives [`BatchRequest[]`](/reference/types#batchrequest) and returns [`BatchResponse[]`](/reference/types#batchresponse), or a promise of it.
+
+## Batching
+
+### `maxWaitMs`
+
+- **Type:** `number`
+- **Default:** `20`
+
+The longest time, in **milliseconds**, a request waits for its batch to start.
+
+### `maxBatchWeight`
+
+- **Type:** `number`
+- **Default:** `100`
+
+The highest total `weight` of one batch. When it is reached, the batch runs without waiting. Without the `weight` option every request counts as 1, so this is the number of requests.
+
+### `weight`
+
+- **Type:** `(args) => number`
+- **Default:** `1` for every request
+
+How much a request counts towards `maxBatchWeight`, for example `({ ids }) => ids.length`. It is a whole number, and `0` counts as `1`. See [Limit the size of a batch](/guide/queries#limit-the-size-of-a-batch).
+
+### `key`
+
+- **Type:** `(args, user) => string`
+- **Default:** a hash of all arguments and the user
+
+Requests with the same key run once and share the answer, also between users. Your method finds it as `key` in each request. `user` is `null` for guests.
+
+If the key doesn't use `user`, the answer is public and the method gets `user: null`. See [Request keys](/guide/keys).
+
+### `findOne`
+
+- **Type:** `string`
+
+Adds a second query with this name. It takes the same arguments and returns the first item, or `null`.
+
+## Caching
+
+Use `ttlMs` or `itemCache`, not both.
+
+### `ttlMs`
+
+- **Type:** `number | (args, key) => number`
+- **Default:** `0`, no cache
+
+"Time to live": how many **milliseconds** the whole answer stays in Redis.
+
+### `errorTtlMs`
+
+- **Type:** `number | (error) => number`
+- **Default:** the [`errorTtlMs` of `BatchModule`](/reference/module#errorttlms)
+
+How many **milliseconds** to keep an error that the method returns as `{ key, error }`. Needs `ttlMs`. An error that the method throws is never cached. See [Cache errors](/guide/caching#cache-errors).
+
+### `itemCache`
+
+Caches every item separately. See [Caching](/guide/caching#cache-every-item).
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `listArg` | `string` | Name of the argument to split. Required |
+| `matchBy` | `(item) => element` | The element of the list that an item belongs to. Required |
+| `ttlMs` | `number \| (element, otherArgs) => number` | How many milliseconds to keep an item, `0` for not at all. Required |
+| `key` | `(element, otherArgs, user) => string` | Who shares an item, as in `key` above. Default: a hash of the element, the other arguments and the user |

@@ -1,0 +1,196 @@
+/* Text that comes from the .mdx pages. */
+.prose h1 {
+  margin-bottom: 20px;
+  font-size: clamp(34px, 4vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* The first words say what the page is about. */
+.prose h1 + p {
+  color: var(--text-2);
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.prose h2 {
+  margin: 60px 0 14px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.prose h3 {
+  margin: 36px 0 10px;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.prose p,
+.prose ul {
+  margin: 14px 0;
+}
+
+.prose ul {
+  padding-left: 24px;
+}
+
+.prose li + li {
+  margin-top: 6px;
+}
+
+.prose a {
+  font-weight: 550;
+}
+
+.prose :not(pre) > code {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--code-inline);
+  font-size: 0.84em;
+  overflow-wrap: break-word;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The name of an option is a title, not a piece of code in a sentence. */
+.prose h3 > code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+  font-weight: 750;
+}
+
+/* The type and the default of an option, right below its name. */
+.prose h3 + ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0;
+  padding: 0;
+  font-size: 16.5px;
+  list-style: none;
+}
+
+.prose h3 + ul li {
+  margin: 0;
+}
+
+.prose h3 + ul strong {
+  color: var(--text-2);
+  font-weight: 450;
+}
+
+.prose [role='note'] :not(pre) > code {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.prose .table {
+  margin: 22px 0;
+  overflow-x: auto;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+
+.prose th {
+  padding: 8px 24px 6px 0;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 750;
+  text-align: left;
+}
+
+.prose td {
+  padding: 11px 24px 9px 0;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: top;
+}
+
+.prose th:last-child,
+.prose td:last-child {
+  padding-right: 0;
+}
+
+/* Shiki gives every word a light and a dark color. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+
+[data-theme='dark'] .shiki,
+[data-theme='dark'] .shiki span {
+  color: var(--shiki-dark);
+}
+
+.shiki code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.shiki .line {
+  display: inline-block;
+  width: 100%;
+  padding: 0 20px;
+}
+
+.shiki .highlighted {
+  background: var(--code-mark);
+  box-shadow: inset 3px 0 var(--code-mark-line);
+}
+
+@media (min-width: 641px) {
+  .prose td:not(:last-child) code {
+    white-space: nowrap;
+  }
+}
+
+/* On a phone every row becomes a small list, so nothing is cut off. */
+@media (max-width: 640px) {
+  .prose thead {
+    display: none;
+  }
+
+  .prose table,
+  .prose tbody,
+  .prose tr,
+  .prose td {
+    display: block;
+  }
+
+  .prose tbody {
+    border-top: 2px solid var(--ink);
+  }
+
+  .prose tr {
+    padding: 13px 0 11px;
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .prose td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .prose td:first-child {
+    font-weight: 700;
+  }
+
+  .prose
+    td:not(:first-child)[data-label]:not([data-label='Description'])::before {
+    content: attr(data-label) ': ';
+    color: var(--text-2);
+  }
+}
+
+@media (max-width: 480px) {
+  .prose h1 + p {
+    font-size: 18px;
+  }
+}

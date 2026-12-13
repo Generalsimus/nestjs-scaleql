@@ -1,0 +1,94 @@
+.demo {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.modes button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: 22px;
+  background: var(--raised);
+  font-family: var(--mono);
+  font-size: 14.5px;
+}
+
+.modes button:hover {
+  border-color: var(--ink);
+}
+
+.modes button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.demo svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 16px auto 0;
+}
+
+.demo path {
+  fill: none;
+  stroke: var(--line-blue);
+  stroke-width: 8;
+  stroke-linejoin: round;
+  transition: d 0.35s ease;
+}
+
+.demo circle,
+.demo rect {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.demo text {
+  fill: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.demo p {
+  margin: 12px 0 0;
+  font-weight: 650;
+}
+
+@media (max-width: 480px) {
+  .demo {
+    padding: 16px;
+  }
+
+  .modes button {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+
+  .demo text {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 360px) {
+  .demo {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo path {
+    transition: none;
+  }
+}

@@ -1,0 +1,38 @@
+.callout {
+  margin: 24px 0;
+  padding: 16px 20px 14px;
+  border: 1px solid color-mix(in srgb, var(--sign) 35%, transparent);
+  border-radius: 10px;
+}
+
+.callout > strong {
+  display: flex;
+  gap: 10px;
+  color: var(--sign);
+  font-weight: 800;
+}
+
+.callout svg {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+}
+
+.callout > p:last-child {
+  margin-bottom: 0;
+}
+
+.tip {
+  --sign: var(--tip-sign);
+  background: var(--tip);
+}
+
+.warning {
+  --sign: var(--warning-sign);
+  background: var(--warning);
+}
+
+.danger {
+  --sign: var(--danger-sign);
+  background: var(--danger);
+}

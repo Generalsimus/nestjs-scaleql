@@ -1,0 +1,22 @@
+{
+  // Type-checks every code sample of the docs against the real package. The
+  // libraries come from the package's own node_modules.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": ["../../node_modules/@types"],
+    "paths": {
+      "nestjs-scaleql": ["../../src/index.ts"],
+      "*": ["../../node_modules/*"]
+    }
+  },
+  "include": ["**/*.ts"]
+}

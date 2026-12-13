@@ -1,0 +1,50 @@
+---
+title: NestJS GraphQL batching with Redis
+description: Run one resolver call for many GraphQL requests from all users and servers. See how it differs from DataLoader, when it helps, and when not to use it.
+---
+
+# Introduction
+
+`nestjs-scaleql` answers many GraphQL requests with one call to your resolver. It also caches the results and fills relations between models. Everything goes through Redis, so it works across all your servers.
+
+## The problem
+
+A normal NestJS resolver runs once for every request. If 100 people open the same page at the same moment, you load the same data 100 times:
+
+```
+100 requests  →  100 resolver calls  →  100 database queries
+```
+
+[DataLoader](https://github.com/graphql/dataloader) solves part of this. It groups the loads inside one server, normally inside a single request. Two users, or two servers, still do the same work twice.
+
+## What this package does
+
+With `@BatchQuery()`, requests wait in Redis for a few milliseconds. Then your method runs **once**, with all of them:
+
+```
+100 requests  →  1 method call  →  1 database query
+```
+
+- **Batching:** collects requests from all users and servers.
+- **Merging:** runs identical queries only once.
+- **Caching:** keeps whole answers, or every item separately.
+- **Relations:** fills fields like `author { books }` without one query per author.
+- **User safety:** never mixes the data of two users, unless you allow it.
+
+## When to use it
+
+| Your app | Good fit? |
+| --- | --- |
+| Many people read the same data | Yes |
+| Several servers behind a load balancer | Yes |
+| Nested GraphQL queries with many small loads | Yes |
+| One server with little traffic | No, DataLoader and a simple cache are enough |
+| Every request must be as fast as possible | Be careful, an uncached request waits for its batch |
+| You can't run Redis | No |
+
+## What it costs
+
+- **A short wait.** An uncached request waits up to `maxWaitMs` (20 ms by default) for others to join. An answer from the cache does not wait.
+- **Redis has to be up.** Without it, batched queries and mutations fail.
+
+Next: [build your first batch query](/guide/quick-start). Before you go live, read [Going to production](/guide/production).

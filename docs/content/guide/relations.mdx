@@ -1,0 +1,74 @@
+---
+title: GraphQL relations without N+1 queries
+description: Fill fields like author.books with one batch query instead of one database query per author. @Relation() prevents the N+1 problem in NestJS GraphQL.
+---
+
+# Relations
+
+`@Relation()` adds a field to a model and fills it with a batch query. It prevents the classic GraphQL problem: one extra database query for every item in a list.
+
+## 1. Write the query
+
+A relation calls a normal batch query. It needs an argument that is a **list**:
+
+```ts file=relations.ts#query
+```
+
+## 2. Add the field
+
+```ts file=relations.ts#model {10-11}
+```
+
+Read it like this: *call `getAuthorBooks` of `BooksResolver`, with `authorIds` = `[id]`*.
+
+You don't need `@Field()`. The type of the field comes from the query. If you misspell an argument, a field or a method, TypeScript reports it.
+
+## What happens
+
+```graphql
+{
+  getAuthors {
+    name
+    books { title }
+  }
+}
+```
+
+For 50 authors, `getAuthorBooks` runs **once** and receives 50 requests. Caching and user safety work as in every batch query.
+
+## A single value
+
+Use `one: true` to get the first item instead of a list. This also works for numbers:
+
+<Tabs>
+
+```ts file=relation-count.ts#count title="The field"
+```
+
+```ts file=relation-count.ts#count-query title="The query"
+```
+
+</Tabs>
+
+With `one`, the field can be `null` by default, because nothing may be found. Set `nullable: false` if there is always a value.
+
+## Models that import each other
+
+`Author` has books and `Book` has an author, so the two files import each other. Import the **model** with `import type` and the **resolver** normally:
+
+```ts
+import { AuthorsResolver } from './authors.resolver.js';
+import type { Author } from './author.model.js';
+```
+
+Otherwise the app can stop at startup with *"Cannot access 'Author' before initialization"*.
+
+<Callout kind="danger" title="Guards of the query don't run">
+
+NestJS does not run guards for the fields of a model. If `getAuthorBooks` is only for admins, everyone who can read an author can still read `author.books`. Don't add a relation from a public model to a protected query.
+
+</Callout>
+
+## Deep queries take longer
+
+Each level waits for its own batch. `authors → books → author` can wait three times `maxWaitMs`, unless the data is cached.

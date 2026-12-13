@@ -1,0 +1,76 @@
+.block {
+  position: relative;
+  margin: 20px 0;
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.block figcaption {
+  padding: 12px 60px 9px 20px;
+  border-bottom: 1px solid var(--divider);
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.block pre {
+  margin: 0;
+  padding: 18px 0;
+  overflow-x: auto;
+  font-size: 14.5px;
+  line-height: 1.7;
+}
+
+.block button {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.block button:hover {
+  background: var(--code-inline);
+  color: var(--ink);
+}
+
+.block button[aria-label='Copied'] {
+  color: var(--line-green);
+}
+
+.block button > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A single line stays beside the button, so it never runs below it. */
+.block:not(:has(figcaption)) pre {
+  margin-right: 48px;
+}
+
+.block:not(:has(figcaption)):has(:global(.line ~ .line)) pre {
+  margin-right: 0;
+}
+
+.block:not(:has(figcaption)):not(:has(:global(.line ~ .line))) button {
+  top: calc(50% - 20px);
+}
+
+@media (max-width: 640px) {
+  .block button {
+    width: 44px;
+    height: 44px;
+    top: 0;
+  }
+
+  .block:not(:has(figcaption)):has(:global(.line ~ .line)) pre {
+    padding-top: 40px;
+  }
+}

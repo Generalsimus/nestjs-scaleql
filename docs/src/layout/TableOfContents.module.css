@@ -1,0 +1,69 @@
+.toc h2 {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  padding: 4px 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.toc a:hover,
+.toc a[aria-current] {
+  color: var(--link);
+}
+
+.deep {
+  padding-left: 14px;
+}
+
+.toc a[aria-current] {
+  font-weight: 700;
+}
+
+.folded {
+  display: none;
+  margin-bottom: 32px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.folded summary {
+  padding: 11px 16px 8px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 25px;
+  cursor: pointer;
+}
+
+.folded nav {
+  padding: 0 16px 10px;
+}
+
+.folded a {
+  padding: 12px 0;
+  font-size: 16px;
+}
+
+@media (max-width: 1240px) {
+  .folded {
+    display: block;
+  }
+}
+
+@media (pointer: coarse) {
+  .toc a {
+    padding: 11px 0;
+  }
+}

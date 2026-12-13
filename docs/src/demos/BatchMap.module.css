@@ -1,0 +1,108 @@
+.wide,
+.tall {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tall {
+  display: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--line-ink);
+  stroke-width: 10;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.station {
+  fill: var(--paper);
+  stroke: var(--line-ink);
+  stroke-width: 6;
+}
+
+.wide text,
+.tall text {
+  fill: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.train circle {
+  fill: var(--line-yellow);
+  stroke: var(--on-yellow);
+  stroke-width: 3;
+}
+
+.train text {
+  fill: var(--on-yellow);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: center;
+  /* Room for the line that passes on the right. */
+  padding: 20px 12% 0 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.buttons button {
+  min-height: 46px;
+  padding: 3px 22px 0;
+  border: 2px solid var(--ink);
+  border-radius: 23px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.buttons button:hover {
+  background: var(--surface);
+}
+
+.buttons .main,
+.buttons .main:hover {
+  background: var(--line-yellow);
+  color: var(--on-yellow);
+}
+
+.state {
+  flex: 1 1 320px;
+  min-height: 54px;
+  line-height: 27px;
+}
+
+.state strong,
+.state span {
+  display: block;
+}
+
+.state span {
+  color: var(--text-2);
+}
+
+@media (max-width: 860px) {
+  .wide {
+    display: none;
+  }
+
+  .tall {
+    display: block;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .panel {
+    padding-right: 0;
+  }
+}

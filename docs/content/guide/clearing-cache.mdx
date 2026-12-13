@@ -1,0 +1,61 @@
+---
+title: Clear the Redis cache after a mutation
+description: Remove one item, one answer or every version of it from Redis right after a change, so that the next GraphQL query gets the new data.
+---
+
+# Clearing the cache
+
+After a change, remove the old data from Redis. Pass **the same key function** that the query uses, then what that function needs.
+
+## Clear one item
+
+Give the key function a name and use it in the query:
+
+```ts file=caching.ts#item-key
+```
+
+Then clear with it, anywhere in your app:
+
+```ts
+await clearCache(bookKey, 1);
+```
+
+After the function come exactly its own parameters. This key only needs the id. TypeScript tells you if something is missing.
+
+## Clear many at once
+
+A batch often changes many items. `clearCacheMany` clears them all in one call. Give it a list with the parameters for each entry:
+
+```ts file=caching.ts#clear-item {6-9}
+```
+
+## Clear whole answers
+
+It works the same for queries with `ttlMs`:
+
+```ts file=caching.ts#clear-request {7-13}
+```
+
+This key uses the user, so you pass the user too.
+
+## Clear every version
+
+One item can be in the cache more than once. If your key contains a language, clear each language:
+
+```ts file=caching.ts#clear-all
+```
+
+Keep keys simple: the fewer arguments they contain, the less you have to clear.
+
+## Good to know
+
+- **It works everywhere in your app**: in a service, a cron job or a webhook. There is nothing to inject.
+- **It counts for all servers**, because they share one Redis.
+- **Clear before you return** the result of the mutation. Then the next query already gets new data.
+- **You need your own key.** Data cached with the default key can't be cleared, it stays until its time is over.
+
+<Callout kind="warning" title="A small gap remains">
+
+If a query is loading old data at the very moment you clear, it can store that old data again. It then stays until its time is over, so choose cache times you can live with.
+
+</Callout>

@@ -1,0 +1,83 @@
+/* The path starts far above, beside the buttons of the map.
+   Both the turn and the line have their middle at 20 of 1080. */
+.turn {
+  display: block;
+  width: 100%;
+  height: 120px;
+  overflow: visible;
+}
+
+.turn path {
+  fill: none;
+  stroke: var(--line-ink);
+  stroke-width: 10;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route {
+  --line-x: calc(100% * 20 / 1080);
+}
+
+.stations {
+  position: relative;
+}
+
+.line {
+  position: absolute;
+  top: -1px;
+  bottom: -84px;
+  left: calc(var(--line-x) - 5px);
+  width: 10px;
+  background: var(--line-ink);
+}
+
+/* The way of the train: from the middle of the first station to the middle of
+   the last one. A middle is 84px below the top of its station. */
+.track {
+  position: absolute;
+  top: calc(84px - 15px);
+  bottom: calc(-84px - 15px);
+  left: calc(var(--line-x) - 15px);
+}
+
+.train {
+  position: sticky;
+  top: 46vh;
+  z-index: 2;
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--on-yellow);
+  border-radius: 50%;
+  background: var(--line-yellow);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+
+@media (max-width: 860px) {
+  .turn {
+    display: none;
+  }
+
+  .route {
+    --line-x: 8px;
+    margin-top: 72px;
+  }
+
+  .line {
+    bottom: -54px;
+    left: 5px;
+    width: 6px;
+  }
+
+  .track {
+    top: calc(54px - 11px);
+    bottom: calc(-54px - 11px);
+    left: calc(var(--line-x) - 11px);
+  }
+
+  .train {
+    width: 22px;
+    height: 22px;
+  }
+}

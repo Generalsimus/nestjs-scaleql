@@ -1,0 +1,77 @@
+---
+title: Cache NestJS GraphQL queries in Redis
+description: Cache whole GraphQL answers or single items in Redis. Choose the right way for each query, and load only the items that are missing.
+---
+
+# Caching
+
+Nothing is cached until you ask for it. There are two ways, and a query can use one of them.
+
+| Compare | Response cache | Item cache |
+| --- | --- | --- |
+| Option | `ttlMs` | `itemCache` |
+| Stores | the whole answer | every item separately |
+| Best for | filters, searches, lists | loading by ids |
+| `[1, 2]`, then `[2, 3]` | runs for both lists | second time loads only `3` |
+
+## Cache whole answers
+
+Set a time in milliseconds. Until it is over, the same request is answered from Redis and your method does not run:
+
+```ts file=caching.ts#response {7-8}
+```
+
+The time can also depend on the arguments. `0` means "don't cache":
+
+```ts file=caching.ts#ttl-function {3}
+```
+
+## Cache every item
+
+With `itemCache`, the package splits a list argument and caches each element on its own. Your method receives **only the elements that are missing**:
+
+```ts file=caching.ts#item {3-6}
+```
+
+<ItemCacheDemo />
+
+Two options need an explanation:
+
+- **`listArg`** is the name of the argument to split.
+- **`matchBy`** tells which element a returned item belongs to. Return the value that was in the list, here the book's id.
+
+Several items can belong to one element, for example all books of an author.
+
+### When other arguments change the item
+
+The key function also gets the arguments **without** the list. Include those that change the item:
+
+```ts file=caching.ts#other-args
+```
+
+The user is the third parameter. If an item is private, include `user?.id`. Without it, the item is [shared with everyone](/guide/users#share-data-between-users).
+
+## Cache errors
+
+A client that asks for a book that doesn't exist gets an error, and your database is asked every time. With `errorTtlMs`, errors you **return** are cached too:
+
+```ts file=caching.ts#errors {3}
+```
+
+Set it once for all queries in [`BatchModule`](/reference/module#errorttlms), or for one query as above. The query's own setting wins.
+
+| Your method | Cached with `errorTtlMs`? |
+| --- | --- |
+| returns `{ key, error }` | yes, if this request's `ttlMs` is above `0` |
+| throws | no, the next batch may work |
+
+Use a short time, and only for errors that would come again. It works for queries with `ttlMs`, not with `itemCache`. [Clearing a request](/guide/clearing-cache) clears its cached error too.
+
+## Good to know
+
+- **Errors are not cached** unless you set `errorTtlMs`, so the next request tries again.
+- **Items that were not found are not cached** by the item cache, so a new item shows up at once. The response cache does store an empty list.
+- **Items come back in the order you asked for them.**
+- **If the cache fails** or needs longer than a second to answer, the request runs as if nothing was cached.
+
+Cached data can be out of date. Next: [clear it when the data changes](/guide/clearing-cache).

@@ -1,0 +1,31 @@
+.button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  padding: 2px 14px 0 12px;
+  border: 1px solid var(--rail);
+  border-radius: 20px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.button:hover {
+  border-color: var(--outline);
+  color: var(--ink);
+}
+
+.button svg {
+  width: 17px;
+  height: 17px;
+  margin-top: -2px;
+}
+
+@media (max-width: 960px) {
+  .button {
+    min-height: 44px;
+    border-radius: 22px;
+  }
+}

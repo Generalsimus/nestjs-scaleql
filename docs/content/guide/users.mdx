@@ -1,0 +1,79 @@
+---
+title: Private user data in batches and caches
+description: Connect your NestJS login, keep the batches and cached data of each user apart, and share answers between users when it is safe.
+---
+
+# Users and private data
+
+Two users can send exactly the same query and must get different answers. `nestjs-scaleql` keeps them apart, but you have to tell it who the user is.
+
+## Who does what
+
+| Question | Answered by |
+| --- | --- |
+| Who is logged in? May they call this? | your guard, as in every NestJS app |
+| Whose data is this? | `nestjs-scaleql` |
+
+## 1. Connect your login
+
+Return the user that your guard found:
+
+```ts file=users.ts#module {3-4}
+```
+
+Keep this object small, for example an id and a role. It is stored in Redis with every request, and any change in it starts a new cache for that user.
+
+<Callout kind="danger" title="Don't skip this step">
+
+Without the `user` option, all users share batches and cached data. The app logs a warning at startup. If your app really has no login, set `user: () => null`.
+
+</Callout>
+
+## 2. Use the user in your method
+
+One batch can hold requests of many users, so each request has its own `user`:
+
+```ts file=users.ts#private {3,10}
+```
+
+## Share data between users
+
+Without a `key`, every user has their own answer. Guests have no user, so all guests share one. That is safe, but if everyone sees the same books, loading them once per user is a waste. Write a [request key](/guide/keys) to decide who shares:
+
+<SharingDemo />
+
+### With everyone
+
+Leave the user out of the key:
+
+```ts file=users.ts#public {2}
+```
+
+The answer is now public, so your method gets `user: null`. If you only forgot the user, you notice it at once: the method finds no user, and nobody gets the data of someone else.
+
+### With a group
+
+Put the group in the key. Here all admins share one answer, and every other user has their own:
+
+```ts file=users.ts#group {2-6,19}
+```
+
+<Callout kind="danger" title="One rule for your keys">
+
+Everything you use from `user` in the method must also be in the key. If the key contains only the role, but the method loads data by `user.id`, one user can get the data of another.
+
+</Callout>
+
+### Cached items
+
+`itemCache.key` follows the same rules, with the user as its third parameter. If either key leaves the user out, the method gets `user: null`.
+
+## Which one do I need?
+
+| The answer is | Your `key` |
+| --- | --- |
+| different for each user | none, or one with `user?.id` |
+| the same for everyone | one without the user |
+| the same for a group, like a role or a company | one with the group, like `user?.companyId` |
+
+If you are not sure, don't write a key. Then the worst case is a slower query, not a data leak.

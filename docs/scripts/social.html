@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- The picture for link previews. README.md says how to make public/social.png
+     from it. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="../node_modules/@fontsource-variable/overpass/index.css"
+    />
+    <link rel="stylesheet" href="../src/styles/base.css" />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+      }
+      .brand {
+        position: absolute;
+        top: 52px;
+        left: 64px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        font-size: 38px;
+        font-weight: 800;
+      }
+      .brand img {
+        width: 52px;
+        height: 52px;
+      }
+      h1 {
+        position: absolute;
+        top: 132px;
+        left: 64px;
+        font-size: 74px;
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+      }
+      svg {
+        position: absolute;
+        top: 318px;
+        left: 0;
+        fill: none;
+        stroke: var(--line-ink);
+        stroke-width: 12;
+        stroke-linejoin: round;
+      }
+      .station {
+        fill: var(--paper);
+        stroke-width: 8;
+      }
+      .request {
+        fill: var(--line-yellow);
+        stroke-width: 4;
+      }
+      text {
+        fill: var(--ink);
+        stroke: none;
+        font-size: 27px;
+        font-weight: 700;
+        text-anchor: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="brand"><img src="../public/logo.svg" alt="" />ScaleQL</div>
+    <h1>Batching and Redis caching<br />for NestJS GraphQL</h1>
+    <svg width="1200" height="312" viewBox="0 0 1200 312">
+      <path d="M0 50H390L482 142H630" style="stroke: var(--line-red)" />
+      <path d="M0 160H630" style="stroke: var(--line-blue)" />
+      <path d="M0 270H390L482 178H630" style="stroke: var(--line-green)" />
+      <path d="M630 160H1060" />
+      <rect class="station" x="602" y="112" width="56" height="96" rx="26" />
+      <text x="630" y="254">Redis</text>
+      <circle class="station" cx="1060" cy="160" r="26" />
+      <text x="1060" y="254">Your method</text>
+      <g class="request">
+        <circle cx="130" cy="50" r="17" />
+        <circle cx="300" cy="50" r="17" />
+        <circle cx="210" cy="160" r="17" />
+        <circle cx="390" cy="160" r="17" />
+        <circle cx="110" cy="270" r="17" />
+        <circle cx="290" cy="270" r="17" />
+        <circle cx="845" cy="160" r="17" />
+      </g>
+    </svg>
+  </body>
+</html>

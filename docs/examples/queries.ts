@@ -1,0 +1,68 @@
+import { NotFoundException } from '@nestjs/common';
+import { Resolver } from '@nestjs/graphql';
+import { BatchQuery, type BatchRequest } from 'nestjs-scaleql';
+import { Book, BooksArgs, db } from './shared.js';
+
+@Resolver(() => Book)
+export class BooksResolver {
+  // #region one-load
+  @BatchQuery(() => Book, () => BooksArgs)
+  async getBooks(requests: BatchRequest<BooksArgs>[]) {
+    // One database call for the whole batch.
+    const ids = new Set(requests.flatMap(({ args }) => args.ids));
+    const books = await db.books.findByIds([...ids]);
+
+    // One answer for each request.
+    return requests.map(({ key, args }) => ({
+      key,
+      data: books.filter((book) => args.ids.includes(book.id)),
+    }));
+  }
+  // #endregion one-load
+}
+
+@Resolver(() => Book)
+export class FindOneResolver {
+  // #region find-one
+  @BatchQuery(() => Book, () => BooksArgs, {
+    findOne: 'getBook',
+  })
+  getBooks(requests: BatchRequest<BooksArgs>[]) {
+    // ...
+    // #endregion find-one
+    return requests.map(({ key }) => ({ key, data: [] }));
+  }
+}
+
+@Resolver(() => Book)
+export class SizeResolver {
+  // #region size
+  @BatchQuery(() => Book, () => BooksArgs, {
+    // At most 100 ids in one batch.
+    weight: ({ ids }) => ids.length,
+    maxBatchWeight: 100,
+  })
+  getBooks(requests: BatchRequest<BooksArgs>[]) {
+    // ...
+    // #endregion size
+    return requests.map(({ key }) => ({ key, data: [] }));
+  }
+}
+
+@Resolver(() => Book)
+export class ErrorsResolver {
+  // #region errors
+  @BatchQuery(() => Book, () => BooksArgs)
+  async getBooks(requests: BatchRequest<BooksArgs>[]) {
+    const ids = new Set(requests.flatMap(({ args }) => args.ids));
+    const books = await db.books.findByIds([...ids]);
+
+    return requests.map(({ key, args }) => {
+      const data = books.filter((book) => args.ids.includes(book.id));
+      return data.length > 0
+        ? { key, data }
+        : { key, error: new NotFoundException('No such books') };
+    });
+  }
+  // #endregion errors
+}

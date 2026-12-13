@@ -22,7 +22,7 @@
   "bugs": {
     "url": "https://github.com/Generalsimus/nestjs-scaleql/issues"
   },
-  "homepage": "https://github.com/Generalsimus/nestjs-scaleql#readme",
+  "homepage": "https://generalsimus.github.io/nestjs-scaleql/",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"

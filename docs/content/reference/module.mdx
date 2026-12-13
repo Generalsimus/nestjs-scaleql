@@ -1,0 +1,75 @@
+---
+title: BatchModule.forRoot() options
+description: All options of BatchModule.forRoot() and forRootAsync() in nestjs-scaleql, with types and defaults. Set the Redis connection, user, key prefix and timeout.
+---
+
+# BatchModule
+
+```ts file=users.ts#module
+```
+
+`BatchModule.forRoot(options)` connects to Redis. It is global, so import it once in your root module.
+
+## Options
+
+### `redis`
+
+Required. All [ioredis options](https://redis.github.io/ioredis/index.html#RedisOptions), plus `url`:
+
+```ts
+redis: { url: 'redis://user:password@localhost:6379' }
+redis: { host: 'localhost', port: 6379, password: '…' }
+```
+
+If you use both, the values in `url` win. The package controls ioredis' own `keyPrefix`, `lazyConnect`, `autoResendUnfulfilledCommands`, `autoResubscribe`, `monitor` and `stringNumbers` itself. Each server opens two connections, in a cluster two to each node it needs.
+
+For a Redis Cluster, add `cluster: true` and use the address of the cluster:
+
+```ts
+redis: { url: 'rediss://my-cluster.example.com:6379', cluster: true }
+```
+
+With `cluster`, only the settings for the address, login, TLS, `connectionName`, `keepAlive`, `family` and the timeouts are used.
+
+### `user`
+
+- **Type:** `(graphqlContext) => BatchUser | null | undefined`
+
+Returns the user who sent the request, or nothing for a guest. It runs after your guards and can't be `async`. See [Users and private data](/guide/users).
+
+### `prefix`
+
+- **Type:** `string`
+- **Default:** `'nestjs-scaleql'`
+
+The start of every Redis key. Apps that share a Redis need different ones.
+
+### `timeoutMs`
+
+- **Type:** `number`
+- **Default:** `30000`
+
+How many milliseconds a request waits for its result, after `maxWaitMs`, before it fails.
+
+### `errorTtlMs`
+
+- **Type:** `number | (error) => number`
+- **Default:** `0`, no cache
+
+How many milliseconds to keep an error that a query returns as `{ key, error }`. It counts for every query with `ttlMs` that has no `errorTtlMs` of its own. See [Cache errors](/guide/caching#cache-errors).
+
+## Options from another provider
+
+`BatchModule.forRootAsync()` takes a function that can use other providers, such as `ConfigService`:
+
+```ts
+BatchModule.forRootAsync({
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    redis: { url: config.getOrThrow('REDIS_URL') },
+    user: ({ req }) => req.user,
+  }),
+});
+```
+
+Add `imports` if the provider's module isn't global.

@@ -1,0 +1,71 @@
+.dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: 75dvh;
+  margin: 12dvh auto auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgb(12 19 27 / 35%);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(12 19 27 / 55%);
+}
+
+.dialog input {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  padding: 18px 20px 15px;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  outline: 0;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-size: 19px;
+}
+
+.dialog ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dialog li button {
+  display: block;
+  width: 100%;
+  padding: 11px 20px 9px;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.dialog li button[aria-current] {
+  background: var(--selected);
+  box-shadow: inset 4px 0 var(--line-blue);
+}
+
+.dialog em {
+  margin-left: 10px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-style: normal;
+}
+
+.dialog span {
+  display: block;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog p {
+  margin: 0;
+  padding: 20px;
+}

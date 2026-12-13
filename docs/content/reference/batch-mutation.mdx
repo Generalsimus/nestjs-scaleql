@@ -1,0 +1,33 @@
+---
+title: '@BatchMutation() decorator options'
+description: All parameters and options of the @BatchMutation() decorator for NestJS GraphQL, with types and defaults. Set the waiting time, batch size and request key.
+---
+
+# @BatchMutation()
+
+```ts
+@BatchMutation(returnType, argsType, options?)
+```
+
+A GraphQL mutation whose requests run in batches. Replaces `@Mutation()` and `@Args()`.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `returnType` | `() => Type` | What **one** client gets, for example `() => Order` |
+| `argsType` | `() => Type` | A class with `@ArgsType()` |
+| `options` | `object` | See below. Takes all NestJS mutation options too |
+
+The method receives [`BatchRequest[]`](/reference/types#batchrequest) and returns [`BatchResponse[]`](/reference/types#batchresponse), or a promise of it.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `maxWaitMs` | `number` | `20` | Most milliseconds a request waits for its batch |
+| `maxBatchWeight` | `number` | `100` | A batch with this total `weight` runs at once. Without `weight`, it is the number of requests |
+| `weight` | `(args) => number` | `1` | How much a request counts towards `maxBatchWeight` |
+| `key` | `(args, user) => string` | different for each request | Mutations of one user with the same key run once in a batch. Without it, every mutation runs |
+
+Mutations have no cache options. Two users never share a mutation, whatever the key is.
+
+See [Batch mutations](/guide/mutations).

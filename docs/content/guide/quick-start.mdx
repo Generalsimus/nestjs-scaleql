@@ -1,0 +1,85 @@
+---
+title: 'Quick start: batch a NestJS GraphQL query'
+description: Set up nestjs-scaleql with Redis in a NestJS app, build one batched GraphQL query, and watch three requests arrive in one method call.
+---
+
+# Quick start
+
+In this tutorial you build one GraphQL query and watch three requests arrive in one method call. It takes about five minutes.
+
+You need a NestJS 12 app with [GraphQL set up](https://docs.nestjs.com/graphql/quick-start), and Redis 5 or newer, or Valkey.
+
+## 1. Start Redis
+
+Skip this if you already have one.
+
+```sh
+docker run -d --name redis -p 6379:6379 redis:8-alpine
+```
+
+## 2. Install the package
+
+```sh
+npm install nestjs-scaleql
+```
+
+## 3. Add the module
+
+`BatchModule` connects to Redis. It is global, so you import it only once.
+
+```ts file=quick-start/app.module.ts {13-16} title="app.module.ts"
+```
+
+## 4. Write the model and the arguments
+
+These are normal NestJS GraphQL classes.
+
+<Tabs>
+
+```ts file=quick-start/book.model.ts title="book.model.ts"
+```
+
+```ts file=quick-start/books.args.ts title="books.args.ts"
+```
+
+</Tabs>
+
+## 5. Write the query
+
+`@BatchQuery()` replaces `@Query()` and `@Args()`. Your method receives a **list of requests** and returns **one answer for each**.
+
+```ts file=quick-start/books.resolver.ts {16-24} title="books.resolver.ts"
+```
+
+The `key` connects an answer to its request. Copy it from the request and don't change it.
+
+## 6. Try it
+
+Start the app. Then save this file and run it with `node ask.mjs`. It sends three requests at the same time:
+
+```js title="ask.mjs"
+const ask = async (id) => {
+  const response = await fetch('http://localhost:3000/graphql', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: `{ getBooks(ids: [${id}]) { title } }` }),
+  });
+  return response.text();
+};
+
+console.log(await Promise.all([ask(1), ask(1), ask(2)]));
+```
+
+All three clients get their book. Your app logs one line:
+
+```
+[BooksResolver] Received 2 request(s)
+```
+
+Three clients asked, but the method ran **once** and received **two** requests. The two requests for book 1 were identical, so they were merged.
+
+## Where to go next
+
+- [How it works](/guide/how-it-works) explains the path of a request.
+- [Caching](/guide/caching) answers repeated requests without running your method.
+- [Users and private data](/guide/users) is a must-read if your app has a login.

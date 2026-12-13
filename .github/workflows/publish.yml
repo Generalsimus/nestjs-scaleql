@@ -3,8 +3,8 @@ name: Auto Patch and Publish
 on:
   push:
     branches: [main]
-    # Changes to the workflows only: nothing new to publish.
-    paths-ignore: ['.github/**']
+    # Changes to the workflows or the docs only: nothing new to publish.
+    paths-ignore: ['.github/**', 'docs/**']
 
 # One release at a time: runs started by quick merges wait for each other instead
 # of racing for the same version number.

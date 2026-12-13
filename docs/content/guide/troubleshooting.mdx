@@ -1,0 +1,78 @@
+---
+title: Troubleshooting batched GraphQL queries
+description: Causes and fixes for nestjs-scaleql errors and surprising results, such as a missing batch result, old cached data or a user that is always null.
+---
+
+# Troubleshooting
+
+## Errors
+
+### "returned no response for this request's key"
+
+Your method left out a request, or changed its `key`. Return one answer for every request and copy `key` from it. If nothing was found, return an empty list.
+
+### "no batch result after … ms"
+
+The method took longer than `timeoutMs`, or the server that ran the batch crashed. Look for a slow database query first. A mutation with this error **may still have run**, so check before you send it again.
+
+### "Connection is closed" or "Command aborted due to connection close"
+
+The connection to Redis was lost while the request was on its way. The package connects again by itself. Here too, a mutation **may still have run**.
+
+### "OOM command not allowed"
+
+Redis is full. Give it more memory, or use shorter cache times.
+
+### "returned a user without a plain `id` field"
+
+The user object has no `id`, or only a getter, or your function is `async` and returned a promise. Load the user in your guard, and return a small object here, like `{ id: user.id, role: user.role }`.
+
+### "can't be request-scoped"
+
+The class, or something it injects, is created for each request. But one call of your method answers many clients, so it would see the data of only one. Inject normal providers and take the user from the `user` of each request.
+
+### "exists twice"
+
+Two classes have the same name and a batch method with the same name. Both would use the same queue. Rename one class. If your build shortens class names, turn that off.
+
+### "itemCache.key uses the user, but key doesn't"
+
+Requests of all users would be merged, but their items are private. Add the user to `key`, or leave `key` out.
+
+### "Can't compare values of type …"
+
+An argument or the user contains an object that hides its value, such as a `URL`. Use plain values: text, numbers, dates, lists and simple objects.
+
+### "Can't clear the cache: no cached query uses this key function"
+
+You passed a copy of the function, or the query has no cache. Export one function and use it in both places.
+
+### "the arguments or the user can't be stored in Redis"
+
+They contain something that isn't data, like a function or an open stream. Uploaded files don't work in a batched mutation.
+
+### "Cannot access '…' before initialization"
+
+Two models import each other. Use `import type` for the model, as shown in [Relations](/guide/relations#models-that-import-each-other).
+
+## Surprising results
+
+### My method runs for every request
+
+Requests only share a batch if they arrive within `maxWaitMs`. Send them at the same time to test it, as in the [quick start](/guide/quick-start#6-try-it).
+
+### Changes don't show up
+
+The answer is still cached. [Clear it in the mutation](/guide/clearing-cache), and check that you clear every version of the key.
+
+### Two mutations ran only once
+
+They have the same `key`. Leave the `key` out to [run both](/guide/mutations#identical-mutations).
+
+### `request.user` is always `null`
+
+Either the `key` or `itemCache.key` doesn't use the user, so the answer is [for everyone](/guide/users#with-everyone), or your guard didn't set the user. The `user` option runs after your guards.
+
+### My tests influence each other
+
+Test files that run at the same time share batches if they use the same Redis and prefix. Give each file its own `prefix`.

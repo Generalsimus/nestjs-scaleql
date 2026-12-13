@@ -1,0 +1,53 @@
+---
+title: clearCache() and clearCacheMany()
+description: Remove cached answers or items from Redis, one or many at once. The parameters, what it removes, and what happens when Redis can't be reached.
+---
+
+# clearCache()
+
+```ts
+await clearCache(key, ...parametersOfKey);
+```
+
+Removes one cached answer or item, from every query that caches with this function:
+
+| The query has | It removes |
+| --- | --- |
+| `itemCache.key` | one item |
+| `key` together with `ttlMs` | one answer |
+
+| Parameter | Description |
+| --- | --- |
+| `key` | The same function the query has |
+| `...parametersOfKey` | Exactly what this function takes: the element or the arguments, and the user if your key uses it |
+
+```ts
+await clearCache(bookKey, 1);
+await clearCache(myOrdersKey, { product: 'Dune' }, user);
+```
+
+## clearCacheMany()
+
+```ts
+await clearCacheMany(key, listOfParameters);
+```
+
+Removes many entries in one call. Each entry of the list holds the parameters for one call of your key function:
+
+```ts
+await clearCacheMany(bookKey, [[1], [2], [3]]);
+await clearCacheMany(myOrdersKey, [
+  [{ product: 'Dune' }, ana],
+  [{ product: 'Dune' }, ben],
+]);
+```
+
+An empty list does nothing.
+
+## Good to know
+
+Both work anywhere in your app while it is running. They return a promise. If Redis is down, they wait for it to come back, and throw when that takes too long or the command fails. Old data may then still be in the cache.
+
+If a query has an `itemCache`, its outer `key` caches nothing. Pass the function in `itemCache.key`.
+
+See [Clearing the cache](/guide/clearing-cache).
