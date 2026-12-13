@@ -16,7 +16,7 @@ The point of a batch is to ask the database once. Collect all ids, load them tog
 
 The answers can be in any order, because the `key` connects them. What matters is that **every** request gets one.
 
-<Callout kind="tip" title="Tip">
+<Callout kind="tip" title="One database call, not one for each request">
 
 Don't call the database inside `requests.map()`. That gives you one query per request again. The same is true for mutations: `Promise.all()` sends the queries together, but it is still one for each request.
 

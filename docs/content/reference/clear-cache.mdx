@@ -21,6 +21,8 @@ Removes one cached answer or item, from every query that caches with this functi
 | `key` | The same function the query has |
 | `...parametersOfKey` | Exactly what this function takes: the element or the arguments, and the user if your key uses it |
 
+For example, with the two key functions from [Clearing the cache](/guide/clearing-cache):
+
 ```ts
 await clearCache(bookKey, 1);
 await clearCache(myOrdersKey, { product: 'Dune' }, user);

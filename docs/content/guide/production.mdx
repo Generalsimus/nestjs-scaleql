@@ -9,7 +9,7 @@ description: What to check before you use nestjs-scaleql in production, and its 
 
 - **The `user` option is set** and returns a small object with an `id`.
 - **Every key you wrote contains what the method uses from the user.** A key without the user makes the answer public.
-- **No relation leads from a public model to a protected query.**
+- **Private relations are protected.** Guards don't run for relations until you [turn that on](/guide/relations#protect-a-relation).
 - **Only mutations that may be merged have a `key`.** Without one, every mutation runs.
 - **Each app has its own `prefix`** if several apps use the same Redis. Otherwise they can take each other's requests.
 - **All servers run the same version** of your resolvers. During a deployment, an old server can run a request that a new one received.

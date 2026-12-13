@@ -48,7 +48,7 @@ These are normal NestJS GraphQL classes.
 
 `@BatchQuery()` replaces `@Query()` and `@Args()`. Your method receives a **list of requests** and returns **one answer for each**.
 
-```ts file=quick-start/books.resolver.ts {16-24} title="books.resolver.ts"
+```ts file=quick-start/books.resolver.ts {16-27} title="books.resolver.ts"
 ```
 
 The `key` connects an answer to its request. Copy it from the request and don't change it.
@@ -70,13 +70,25 @@ const ask = async (id) => {
 console.log(await Promise.all([ask(1), ask(1), ask(2)]));
 ```
 
-All three clients get their book. Your app logs one line:
+All three clients get their book:
+
+```
+[
+  '{"data":{"getBooks":[{"title":"Dune"}]}}\n',
+  '{"data":{"getBooks":[{"title":"Dune"}]}}\n',
+  '{"data":{"getBooks":[{"title":"Neuromancer"}]}}\n'
+]
+```
+
+But your app logs only one line:
 
 ```
 [BooksResolver] Received 2 request(s)
 ```
 
 Three clients asked, but the method ran **once** and received **two** requests. The two requests for book 1 were identical, so they were merged.
+
+If you see more than one line, the requests came too far apart. Run the file again.
 
 ## Where to go next
 

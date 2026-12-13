@@ -31,12 +31,17 @@ A batch often changes many items. `clearCacheMany` clears them all in one call. 
 
 ## Clear whole answers
 
-It works the same for queries with `ttlMs`:
+It works the same for queries with `ttlMs`. Here, every user has a cached list of their own orders, and the key is a function with a name:
+
+```ts file=caching.ts#request-key {1-2,7}
+```
+
+A new order changes these lists, so the mutation clears them:
 
 ```ts file=caching.ts#clear-request {7-13}
 ```
 
-This key uses the user, so you pass the user too.
+This key takes the arguments and the user, so you pass both for each list.
 
 ## Clear every version
 
@@ -50,7 +55,7 @@ Keep keys simple: the fewer arguments they contain, the less you have to clear.
 ## Good to know
 
 - **It works everywhere in your app**: in a service, a cron job or a webhook. There is nothing to inject.
-- **It counts for all servers**, because they share one Redis.
+- **It works for all servers**, because they share one Redis.
 - **Clear before you return** the result of the mutation. Then the next query already gets new data.
 - **You need your own key.** Data cached with the default key can't be cleared, it stays until its time is over.
 

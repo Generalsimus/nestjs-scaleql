@@ -15,6 +15,7 @@ import {
   Order,
   OrdersArgs,
   RenameBookArgs,
+  SearchBooksArgs,
   TranslatedBooksArgs,
   type User,
 } from './shared.js';
@@ -24,7 +25,34 @@ declare function createOrders(
   requests: BatchRequest<CreateOrderArgs, User>[],
 ): Promise<BatchResponse<Order>[]>;
 
-// #region response
+@Resolver(() => Book)
+export class SearchResolver {
+  // #region response
+  @BatchQuery(() => Book, () => SearchBooksArgs, {
+    ttlMs: 10_000, // 10 seconds
+  })
+  searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
+    // ...
+    // #endregion response
+    return requests.map(({ key }) => ({ key, data: [] as Book[] }));
+  }
+}
+
+@Resolver(() => Book)
+export class SearchTimeResolver {
+  // #region ttl-function
+  @BatchQuery(() => Book, () => SearchBooksArgs, {
+    // Without a text, it lists the newest books. Keep those fresh.
+    ttlMs: ({ text }) => (text ? 60_000 : 0),
+  })
+  searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
+    // ...
+    // #endregion ttl-function
+    return requests.map(({ key }) => ({ key, data: [] as Book[] }));
+  }
+}
+
+// #region request-key
 export const myOrdersKey = ({ product }: OrdersArgs, user: User | null) =>
   JSON.stringify([user?.id, product]);
 
@@ -36,18 +64,7 @@ export class OrdersResolver {
   })
   getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
     // ...
-    // #endregion response
-    return requests.map(({ key }) => ({ key, data: [] as Order[] }));
-  }
-
-  // #region ttl-function
-  @BatchQuery(() => Order, () => OrdersArgs, {
-    // One product rarely changes. The full list has to be fresh.
-    ttlMs: ({ product }) => (product ? 60_000 : 0),
-  })
-  getOrders(requests: BatchRequest<OrdersArgs>[]) {
-    // ...
-    // #endregion ttl-function
+    // #endregion request-key
     return requests.map(({ key }) => ({ key, data: [] as Order[] }));
   }
 

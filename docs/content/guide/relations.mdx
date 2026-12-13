@@ -11,8 +11,10 @@ description: Fill fields like author.books with one batch query instead of one d
 
 A relation calls a normal batch query. It needs an argument that is a **list**:
 
-```ts file=relations.ts#query
+```ts file=relations.ts#query {10}
 ```
+
+The [`key`](/guide/keys) has no user in it, because every user sees the same books. If the books are different for each user, leave `key` out.
 
 ## 2. Add the field
 
@@ -63,12 +65,36 @@ import type { Author } from './author.model.js';
 
 Otherwise the app can stop at startup with *"Cannot access 'Author' before initialization"*.
 
-<Callout kind="danger" title="Guards of the query don't run">
+## Protect a relation
 
-NestJS does not run guards for the fields of a model. If `getAuthorBooks` is only for admins, everyone who can read an author can still read `author.books`. Don't add a relation from a public model to a protected query.
+By default, NestJS runs guards for queries and mutations, but not for the fields of a model. So if `getAuthors` is public and `getAuthorBooks` needs a login, a guest can still read `author.books`.
+
+To close this gap, let your global guard run for fields too:
+
+```ts file=relation-guards.ts#module {5}
+```
+
+Then allow `null`, so that a guest loses only the books and not the whole author:
+
+```ts file=relation-guards.ts#field {2}
+```
+
+This example has a global guard that asks for a login everywhere, except for methods marked `@Public()`. Only `getAuthors` has that mark:
+
+| A guest asks for | Result |
+| --- | --- |
+| `getAuthors { name }` | the authors |
+| `getAuthors { name books { title } }` | the authors, with `books: null` and an error |
+| `getAuthorBooks(authorIds: [1]) { title }` | an error |
+
+Your guard runs once for every author, so keep it fast.
+
+<Callout kind="danger" title="Roles of the query are not checked">
+
+Only global guards run for a relation, and they don't see the decorators of its query. If `getAuthorBooks` has `@UseGuards()` or `@Roles('admin')`, `author.books` ignores them. Check the role [inside the method](/guide/users#2-use-the-user-in-your-method), with the `user` of each request. For that, leave `key` out or put the role in it. Otherwise `user` is `null`.
 
 </Callout>
 
 ## Deep queries take longer
 
-Each level waits for its own batch. `authors → books → author` can wait three times `maxWaitMs`, unless the data is cached.
+Each level waits for its own batch. A query for authors, their books, and the author of each book has three levels, so it can wait three times `maxWaitMs`. Cached data does not wait.

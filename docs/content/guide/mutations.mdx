@@ -12,7 +12,7 @@ description: Handle many GraphQL mutations in one method call with @BatchMutatio
 
 ## Identical mutations
 
-Every mutation runs, also two identical ones in the same batch. That is right for orders, payments, messages and counters.
+Every mutation runs, even if two in the same batch are identical. That is right for orders, payments, messages and counters.
 
 Sometimes it isn't, for example when a double click must not create two orders. Then write a `key`. Mutations with the same key run **once** in a batch, and every client gets the same result:
 
@@ -29,4 +29,4 @@ If the data is cached, clear it before you return the answer. Then the client se
 
 ## Is batching right for this mutation?
 
-Batching helps when the database can write many rows in one call. Two requests in one batch can change the same row, so decide which one wins, for example the last. If one call can't do the work, a normal `@Mutation()` is simpler and has one risk less: when a server crashes while running a batch, all requests in that batch are lost together.
+Batching helps when the database can write many rows in one call. Two requests in one batch can change the same row, so decide which one wins, for example the last. If one call can't do the work, use a normal `@Mutation()`. It is simpler, and a server that crashes loses only that one request, not a whole batch.

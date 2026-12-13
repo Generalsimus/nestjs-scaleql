@@ -39,4 +39,4 @@ The server that started a batch also runs it when its time is up. If it stops **
 
 ## What travels through Redis
 
-Arguments, users and results are stored as data, not as live objects. `Date`, `Map` and `null` arrive intact. A class instance arrives as a **plain object**, without its methods and getters. Objects that keep their value hidden, such as a `URL`, don't work as arguments. Return finished data from your method, not objects that still have to compute something.
+Arguments, users and results are stored as data, not as live objects. `Date`, `Map` and `null` arrive intact. A class instance arrives as a **plain object**, without its methods and getters. Objects that keep their value hidden, such as a `URL`, don't work as arguments. So return plain data from your method, not objects with getters that compute a value later.

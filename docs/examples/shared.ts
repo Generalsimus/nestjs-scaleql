@@ -28,6 +28,11 @@ export class BooksArgs {
 }
 
 @ArgsType()
+export class SearchBooksArgs {
+  @Field({ nullable: true }) text?: string;
+}
+
+@ArgsType()
 export class TranslatedBooksArgs {
   @Field(() => [Int]) ids: number[];
   @Field({ nullable: true }) language?: string;

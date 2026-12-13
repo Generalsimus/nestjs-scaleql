@@ -18,7 +18,7 @@ Nothing is cached until you ask for it. There are two ways, and a query can use 
 
 Set a time in milliseconds. Until it is over, the same request is answered from Redis and your method does not run:
 
-```ts file=caching.ts#response {7-8}
+```ts file=caching.ts#response {2}
 ```
 
 The time can also depend on the arguments. `0` means "don't cache":
@@ -35,10 +35,12 @@ With `itemCache`, the package splits a list argument and caches each element on 
 
 <ItemCacheDemo />
 
-Two options need an explanation:
+The options of `itemCache`:
 
 - **`listArg`** is the name of the argument to split.
 - **`matchBy`** tells which element a returned item belongs to. Return the value that was in the list, here the book's id.
+- **`key`** builds the name of an item in the cache. Here, `bookKey` is ``(id) => `book:${id}` ``. It has no user in it, so everyone shares the books. You can leave `key` out, but then you can't [clear the item](/guide/clearing-cache).
+- **`ttlMs`** is how long an item stays, in milliseconds.
 
 Several items can belong to one element, for example all books of an author.
 
@@ -53,7 +55,7 @@ The user is the third parameter. If an item is private, include `user?.id`. With
 
 ## Cache errors
 
-A client that asks for a book that doesn't exist gets an error, and your database is asked every time. With `errorTtlMs`, errors you **return** are cached too:
+A client that asks for a book that doesn't exist gets an error, and your database is asked every time. With `errorTtlMs`, errors that you **return** are cached too:
 
 ```ts file=caching.ts#errors {3}
 ```

@@ -13,7 +13,10 @@ const books: Book[] = [
 export class BooksResolver {
   private readonly logger = new Logger(BooksResolver.name);
 
-  @BatchQuery(() => Book, () => BooksArgs, { maxWaitMs: 50 })
+  @BatchQuery(() => Book, () => BooksArgs, {
+    // The default is 20. More time makes the demo easy to see.
+    maxWaitMs: 50,
+  })
   getBooks(requests: BatchRequest<BooksArgs>[]) {
     this.logger.log(`Received ${requests.length} request(s)`);
 

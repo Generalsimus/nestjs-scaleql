@@ -73,6 +73,10 @@ They have the same `key`. Leave the `key` out to [run both](/guide/mutations#ide
 
 Either the `key` or `itemCache.key` doesn't use the user, so the answer is [for everyone](/guide/users#with-everyone), or your guard didn't set the user. The `user` option runs after your guards.
 
+### Guests can read private data through a relation
+
+By default, NestJS runs no guards for relations. [Turn them on](/guide/relations#protect-a-relation).
+
 ### My tests influence each other
 
 Test files that run at the same time share batches if they use the same Redis and prefix. Give each file its own `prefix`.
