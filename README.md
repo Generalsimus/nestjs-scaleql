@@ -5,7 +5,7 @@ Batching and caching for NestJS GraphQL, shared by **all your servers** through 
 When 100 clients ask for a book at the same moment, your database normally gets 100 queries. With this package your method runs **once** and receives all the requests as a list, even if they arrived at different servers.
 
 - **Batches** the requests of all servers, for queries and mutations
-- **Merges** identical requests, so they run only once
+- **Merges** identical queries, so they run only once
 - **Caches** whole answers, single items and errors in Redis
 - **Keeps users apart**: private data is never shared by accident
 - **Fills relations** such as `author.books` without the N+1 problem
@@ -100,6 +100,7 @@ Each option is explained in your editor when you hover over it.
 ## Good to know
 
 - **A key without the user makes the answer public.** Without your own `key`, every user has their own answer.
+- **Every mutation runs**, also two identical ones. Give it a `key` if a double click should run it once.
 - **Batching adds a short wait**, 20 ms by default (`maxWaitMs`). It helps when many requests arrive at the same time.
 - **Redis is required.** Batched queries and mutations fail while it is down.
 - **If a server crashes** while it runs a batch, those clients get an error after `timeoutMs`. Nothing runs a second time.
@@ -112,3 +113,7 @@ Each option is explained in your editor when you hover over it.
 npm ci
 npm test   # needs Redis on localhost:6379, or REDIS_URL
 ```
+
+## License
+
+[MIT](LICENSE)

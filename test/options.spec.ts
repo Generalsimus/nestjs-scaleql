@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { Type } from '@nestjs/common';
 import { ArgsType, Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
@@ -137,19 +136,10 @@ describe('every option, on three servers', () => {
     BatchMutationOptions<AddArgs>,
     { merges: boolean },
   ][] = [
-    ['no options', { maxWaitMs: 200 }, { merges: true }],
+    ['no options', {}, { merges: false }],
     ['key', { maxWaitMs: 200, key: ({ token }) => token }, { merges: true }],
-    ['a random key', { key: () => randomUUID() }, { merges: false }],
-    [
-      'weight',
-      { key: () => randomUUID(), weight: () => 2, maxBatchWeight: 5 },
-      { merges: false },
-    ],
-    [
-      'maxWaitMs 0',
-      { key: () => randomUUID(), maxWaitMs: 0 },
-      { merges: false },
-    ],
+    ['weight', { weight: () => 2, maxBatchWeight: 5 }, { merges: false }],
+    ['maxWaitMs 0', { maxWaitMs: 0 }, { merges: false }],
   ];
 
   it.each(mutations)('mutation with %s', async (_name, options, { merges }) => {

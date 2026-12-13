@@ -11,6 +11,7 @@
     "cache",
     "n+1"
   ],
+  "license": "MIT",
   "private": true,
   "repository": {
     "type": "git",

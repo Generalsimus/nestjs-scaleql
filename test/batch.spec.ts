@@ -365,7 +365,6 @@ class ItemsResolver {
 
   @BatchMutation(() => Int, () => CreateItemArgs, {
     maxWaitMs: 50,
-    key: () => randomUUID(),
   })
   createEach(requests: BatchRequest<CreateItemArgs>[]) {
     return requests.map(({ key }, index) => ({ key, data: index + 1 }));
@@ -376,7 +375,7 @@ class ItemsResolver {
     key: ({ input }) => input.label,
   })
   createOnce(requests: BatchRequest<CreateItemArgs, TestUser>[]) {
-    return requests.map(({ key, user }) => ({ key, data: user?.id ?? 0 }));
+    return requests.map(({ key }, index) => ({ key, data: index + 1 }));
   }
 
   @BatchQuery(() => Int, () => BrokenArgs)
@@ -678,18 +677,17 @@ describe('batching through Redis', () => {
     expect(batches.flat()).toHaveLength(2);
   });
 
-  it('runs identical mutations once and answers every client', async () => {
+  it('runs mutations with the same key once and answers every client', async () => {
     const app = await startApp();
     const create = () =>
-      send(app, 'mutation { createItem(input: { label: "same" }) { id } }');
+      send(app, 'mutation { createOnce(input: { label: "same" }) }');
 
     const bodies = await Promise.all([create(), create()]);
 
-    expect(bodies.map((body) => body.data.createItem.id)).toEqual([1, 1]);
-    expect(batches.flat()).toHaveLength(1);
+    expect(bodies.map((body) => body.data.createOnce)).toEqual([1, 1]);
   });
 
-  it('runs every mutation when the key function returns unique keys', async () => {
+  it('runs every mutation without a key, also identical ones', async () => {
     const app = await startApp();
     const create = () =>
       send(app, 'mutation { createEach(input: { label: "same" }) }');
@@ -901,7 +899,9 @@ describe('batching through Redis', () => {
         ),
       );
 
-      expect(bodies.map((body) => body.data.createOnce)).toEqual([1, 2, 1]);
+      const [first, other, again] = bodies.map((body) => body.data.createOnce);
+      expect(again).toBe(first);
+      expect(other).not.toBe(first);
     });
 
     it('rejects a user without an id', async () => {

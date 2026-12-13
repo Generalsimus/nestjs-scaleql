@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Type } from '@nestjs/common';
 import {
   Mutation,
@@ -16,16 +17,22 @@ export type BatchMutationOptions<TArgs = unknown> = MutationOptions &
  * batch. Replaces `@Mutation()` and `@Args()`. `returnType` and `argsType`
  * describe a single request, as clients see it.
  *
- * Identical mutations of one user in a batch run once, unless `key` tells them
- * apart. Mutations of two users are never merged, whatever the key is.
+ * Every mutation runs, also identical ones. With `key`, those of one user with
+ * the same key run once per batch, e.g. after a double click. Mutations of two
+ * users are never merged, whatever the key is.
  */
 export function BatchMutation<TArgs>(
   returnType: ReturnTypeFunc,
   argsType: () => Type<TArgs>,
   options: BatchMutationOptions<TArgs> = {},
 ): BatchMethodDecorator<TArgs> {
-  const { maxWaitMs, maxBatchWeight, weight, key, ...mutationOptions } =
-    options;
+  const {
+    maxWaitMs,
+    maxBatchWeight,
+    weight,
+    key = () => randomUUID(),
+    ...mutationOptions
+  } = options;
 
   return (target, propertyKey, descriptor) => {
     batchMethod(target, propertyKey, descriptor, {

@@ -22,9 +22,9 @@ export interface BatchOptions<TArgs = unknown> {
 
   /**
    * Requests with the same key run once and share the response. It arrives as
-   * `key` in the request. Default: a hash of all args and the user, so only
-   * identical requests of one user are merged. Return a different key for each
-   * request, e.g. `() => randomUUID()`, when every one of them has to run.
+   * `key` in the request. Default for queries: a hash of all args and the user,
+   * so only identical requests of one user are merged. Default for mutations: a
+   * key of its own for each request, so every one of them runs.
    */
   key?: BatchKeyFunction<TArgs>;
 }
