@@ -15,6 +15,12 @@ export const redisOptions: BatchRedisOptions = {
   cluster: process.env.REDIS_CLUSTER === 'true',
 };
 
+/** With MEMORY=true, the tests run without Redis. Those with several servers can't. */
+export const isMemory = process.env.MEMORY === 'true';
+
+/** What the tests use, if they don't need Redis itself. */
+export const storage: BatchModuleOptions['redis'] = isMemory ? false : redisOptions;
+
 /** A start of the Redis keys that no other test has. */
 export const newPrefix = (): string => `test-${randomUUID()}`;
 
@@ -54,7 +60,7 @@ export async function startApp(providers: Type[], options: Partial<BatchModuleOp
         autoSchemaFile: true,
       }),
       BatchModule.forRoot({
-        redis: redisOptions,
+        redis: storage,
         prefix: newPrefix(),
         timeoutMs: 2_000,
         user: ({ req }) => JSON.parse(req.headers['x-user'] ?? 'null'),

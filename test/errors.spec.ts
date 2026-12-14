@@ -2,7 +2,7 @@ import { BadGatewayException, NotFoundException } from '@nestjs/common';
 import { Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
 import { BatchQuery, type BatchRequest, type BatchResponse, clearCache } from '../src/index.js';
-import { IdsArgs, ModeArgs, newPrefix, startApp } from './support/start-app.js';
+import { IdsArgs, ModeArgs, isMemory, newPrefix, startApp } from './support/start-app.js';
 
 const modeKey = ({ mode }: ModeArgs, user: { id: number } | null) => `${user?.id}:${mode}`;
 
@@ -66,7 +66,7 @@ describe('errorTtlMs', () => {
     expect(await ask('{ byDefault(mode: "a") }')).toBe('failed 2');
   });
 
-  it('caches a returned error on every server', async () => {
+  it.skipIf(isMemory)('caches a returned error on every server', async () => {
     const { FailingResolver } = createResolver();
     const prefix = newPrefix();
     const first = await startApp([FailingResolver], { prefix });

@@ -5,11 +5,12 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { BatchModule, BatchQuery, type BatchRequest, Relation } from '../src/index.js';
-import { IdsArgs, newPrefix, redisOptions, startApp } from './support/start-app.js';
+import { IdsArgs, newPrefix, startApp, storage } from './support/start-app.js';
 
 describe('starting an app', () => {
   it.each([
     [{ redis: undefined }, '`redis` is missing'],
+    [{ redis: '' }, '`redis` is missing'],
     [{ redis: { url: '' } }, '`redis.url` must look like'],
     [{ redis: { url: undefined } }, '`redis.url` must look like'],
     [{ redis: { url: 'localhost' } }, '`redis.url` must look like'],
@@ -85,7 +86,7 @@ describe('starting an app', () => {
   it('takes options from a factory, and relations loaded after it', async () => {
     @Injectable()
     class Config {
-      readonly redis = redisOptions;
+      readonly redis = storage;
     }
     @Module({ providers: [Config], exports: [Config] })
     class ConfigModule {}

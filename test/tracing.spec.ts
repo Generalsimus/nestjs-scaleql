@@ -5,8 +5,8 @@ import { InMemorySpanExporter, ParentBasedSampler, type ReadableSpan, type Sampl
 import { Resolver } from '@nestjs/graphql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BatchQuery, type BatchRequest } from '../src/index.js';
-import { RedisTransport } from '../src/redis/redis-transport.js';
-import { ModeArgs, newPrefix, startApp } from './support/start-app.js';
+import { Transport } from '../src/storage/transport.js';
+import { ModeArgs, isMemory, newPrefix, startApp } from './support/start-app.js';
 
 const exporter = new InMemorySpanExporter();
 let isRecorded = true;
@@ -65,7 +65,7 @@ afterAll(async () => {
 });
 
 describe('tracing', () => {
-  it('connects the requests of two servers with their batch', async () => {
+  it.skipIf(isMemory)('connects the requests of two servers with their batch', async () => {
     const prefix = newPrefix();
     const first = await startApp([TracedResolver], { prefix });
     const second = await startApp([TracedResolver], { prefix });
@@ -113,7 +113,7 @@ describe('tracing', () => {
 
   it('ends the wait of a request that gets no answer', async () => {
     const { app, ask } = await startApp([TracedResolver], { timeoutMs: 200 });
-    const transport = app.get(RedisTransport, { strict: false });
+    const transport = app.get(Transport, { strict: false });
     transport.reply = async () => {};
     expect(await ask('{ traced(mode: "a") }')).toContain('no batch result');
     expect(spansNamed(WAIT)[0].status).toEqual({ code: 2 });
@@ -164,10 +164,10 @@ describe('tracing', () => {
     expect(batch.links).toHaveLength(100);
   });
 
-  it('sends nothing to Redis in an app that never starts it', async () => {
+  it('adds nothing to the requests in an app that never starts it', async () => {
     trace.disable();
     const { app, ask } = await startApp([TracedResolver]);
-    const transport = app.get(RedisTransport, { strict: false });
+    const transport = app.get(Transport, { strict: false });
     const encode = transport.encodeRequest.bind(transport);
     let sent: object = {};
     transport.encodeRequest = (queue, request) => {

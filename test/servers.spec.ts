@@ -4,7 +4,7 @@ import { Resolver } from '@nestjs/graphql';
 import { Redis } from 'ioredis';
 import { afterAll, describe, expect, it } from 'vitest';
 import { RedisConnections } from '../src/redis/redis-connections.js';
-import { RedisTransport } from '../src/redis/redis-transport.js';
+import { Transport } from '../src/storage/transport.js';
 import { BatchMutation, BatchQuery, type BatchRequest } from '../src/index.js';
 import { ModeArgs, newPrefix, redisOptions, redisUrl, startApp } from './support/start-app.js';
 
@@ -109,7 +109,7 @@ describe('several servers', () => {
     const first = await startApp([TakenResolver], { prefix });
     const second = await startApp([TakenResolver], { prefix });
     // Redis has handed out the batch, but it arrives late.
-    const transport = first.app.get(RedisTransport, { strict: false });
+    const transport = first.app.get(Transport, { strict: false });
     const take = transport.take.bind(transport);
     transport.take = async (...input) => {
       const taken = await take(...input);

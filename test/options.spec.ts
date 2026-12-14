@@ -2,7 +2,7 @@ import type { Type } from '@nestjs/common';
 import { ArgsType, Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
 import { BatchMutation, type BatchMutationOptions, BatchQuery, type BatchQueryOptions, type BatchRequest } from '../src/index.js';
-import { IdsArgs, newPrefix, startApp } from './support/start-app.js';
+import { IdsArgs, isMemory, newPrefix, startApp } from './support/start-app.js';
 
 @ObjectType()
 class Note {
@@ -141,7 +141,9 @@ describe('every option, on three servers', () => {
       expect(answer).toBe(`a of ${ownerOf(user)}`);
     }));
     await Promise.all(answers);
+    // Servers can only merge what they share through Redis.
+    const runsPerUser = merges && !isMemory ? 1 : servers.length;
     expect(new Set(runs).size).toBe(users.length);
-    expect(runs).toHaveLength(users.length * (merges ? 1 : servers.length));
+    expect(runs).toHaveLength(users.length * runsPerUser);
   });
 });

@@ -7,8 +7,8 @@ import { ArrayMaxSize } from 'class-validator';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BatchModule, BatchMutation, BatchQuery, type BatchRedisOptions, type BatchRequest, type BatchResponse, clearCache, clearCacheMany, Relation } from '../src/index.js';
-import { redisOptions, redisUrl } from './support/start-app.js';
+import { BatchModule, BatchMutation, BatchQuery, type BatchModuleOptions, type BatchRedisOptions, type BatchRequest, type BatchResponse, clearCache, clearCacheMany, Relation } from '../src/index.js';
+import { isMemory, redisOptions, redisUrl, storage } from './support/start-app.js';
 
 @ObjectType()
 class Item {
@@ -373,11 +373,11 @@ class ChildrenResolver {
   }
 }
 
-describe('batching through Redis', () => {
+describe('batching', () => {
   let apps: INestApplication[];
   let prefix: string;
 
-  const startApp = async (redis: BatchRedisOptions = redisOptions) => {
+  const startApp = async (redis: BatchModuleOptions['redis'] = storage) => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         GraphQLModule.forRoot<ApolloDriverConfig>({
@@ -416,7 +416,7 @@ describe('batching through Redis', () => {
     await Promise.all(apps.map((app) => app.close()));
   });
 
-  it('runs requests from two servers as one batch', async () => {
+  it.skipIf(isMemory)('runs requests from two servers as one batch', async () => {
     const [first, second] = [await startApp(), await startApp()];
     const ids = Array.from({ length: 20 }, (_, index) => index + 1);
 
@@ -445,7 +445,7 @@ describe('batching through Redis', () => {
     };
     const batchLengths = () => batches.map((requests) => requests.length).toSorted((a, b) => a - b);
 
-    it('runs a batch at once when the total weight is reached', async () => {
+    it.skipIf(isMemory)('runs a batch at once when the total weight is reached', async () => {
       const [first, second] = [await startApp(), await startApp()];
       const start = Date.now();
 
@@ -506,7 +506,7 @@ describe('batching through Redis', () => {
   });
 
   // In a cluster, the connections are spread over the nodes.
-  it.skipIf(redisOptions.cluster).each<[string, (url: URL) => BatchRedisOptions]>([
+  it.skipIf(isMemory || redisOptions.cluster).each<[string, (url: URL) => BatchRedisOptions]>([
     ['a url with settings', (url) => ({ url: url.href })],
     [
       'host and port',
@@ -582,7 +582,7 @@ describe('batching through Redis', () => {
     expect(batches).toHaveLength(1);
   });
 
-  it('runs identical queries once and answers every client', async () => {
+  it.skipIf(isMemory)('runs identical queries once and answers every client', async () => {
     const [first, second] = [await startApp(), await startApp()];
 
     const bodies = await Promise.all([
@@ -631,7 +631,7 @@ describe('batching through Redis', () => {
     expect(bodies.map((body) => body.data.createEach).sort()).toEqual([1, 2]);
   });
 
-  it('answers from the cache on every server until it expires', async () => {
+  it.skipIf(isMemory)('answers from the cache on every server until it expires', async () => {
     const [first, second] = [await startApp(), await startApp()];
     const fields = '{ id label createdAt }';
     const item = { id: 1, label: 'a', createdAt: createdAt.toISOString() };
@@ -1006,7 +1006,7 @@ describe('batching through Redis', () => {
     };
     const receivedIds = () => batches.flat().map(({ args }) => (args as OwnedItemsArgs).ids);
 
-    it('sends only the missing elements to the method, on every server', async () => {
+    it.skipIf(isMemory)('sends only the missing elements to the method, on every server', async () => {
       const [first, second] = [await startApp(), await startApp()];
 
       expect(await owned(first, [1, 2])).toEqual(['a 1', 'a 2']);
