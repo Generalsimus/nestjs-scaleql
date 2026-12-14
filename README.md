@@ -116,7 +116,7 @@ const findBooks = async (ids: number[]): Promise<Book[]> =>
 
 @Resolver(() => Book)
 export class BooksResolver {
-  @BatchQuery(() => Book, () => BooksArgs)
+  @BatchQuery(() => [Book], () => BooksArgs)
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
     // One database call for the whole batch.
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
@@ -130,6 +130,8 @@ export class BooksResolver {
   }
 }
 ```
+
+For a single element instead of a list, write `() => Book` and return one book as `data`.
 
 **3. Ask for books.** For clients, it is a normal GraphQL query:
 
@@ -160,7 +162,7 @@ Nothing is cached until you ask for it. A query can use one of two ways.
 **Cache whole answers**, for searches and filters. Add one option to the query:
 
 ```ts
-@BatchQuery(() => Book, () => BooksArgs, { cacheTtlMs: 10_000 }) // 10 seconds
+@BatchQuery(() => [Book], () => BooksArgs, { cacheTtlMs: 10_000 }) // 10 seconds
 ```
 
 **Cache every item on its own**, for loading by ids. If book 1 is cached and a client asks for books 1 and 2, your method only gets `ids: [2]`:
@@ -168,7 +170,7 @@ Nothing is cached until you ask for it. A query can use one of two ways.
 ```ts
 export const bookKey = (id: number) => `book:${id}`;
 
-@BatchQuery(() => Book, () => BooksArgs, {
+@BatchQuery(() => [Book], () => BooksArgs, {
   itemCache: {
     listArg: 'ids', // The argument with the list of ids.
     matchBy: (book) => book.id, // The id that a returned book belongs to.
@@ -212,7 +214,7 @@ Now two users never share an answer, and your method finds the sender in `reques
 Some data is the same for everyone, such as a list of books. Then let users share it with a `key`. Requests with the same key get the same answer:
 
 ```ts
-@BatchQuery(() => Book, () => BooksArgs, { key: ({ ids }) => ids.join() })
+@BatchQuery(() => [Book], () => BooksArgs, { key: ({ ids }) => ids.join() })
 ```
 
 | `key`                                                                | Who shares an answer            |
@@ -282,7 +284,7 @@ export class AuthorBooksArgs {
 
 @Resolver(() => Book)
 export class BooksResolver {
-  @BatchQuery(() => Book, () => AuthorBooksArgs)
+  @BatchQuery(() => [Book], () => AuthorBooksArgs)
   async getAuthorBooks(requests: BatchRequest<AuthorBooksArgs>[]) {
     const ids = new Set(requests.flatMap(({ args }) => args.authorIds));
     const books = await findBooksByAuthors([...ids]); // One database call.
@@ -331,9 +333,9 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 | `timeoutMs`  | `30000`            | How long a request waits for its result                                                                                       |
 | `errorTtlMs` | `0`                | How long to keep errors that a query with `cacheTtlMs` returns. A number or `(error) => number`                               |
 
-### `@BatchQuery(itemType, argsType, options?)`
+### `@BatchQuery(returnType, argsType, options?)`
 
-Returns a list of `itemType`. Takes all options of `@Query()` too.
+`() => [Book]` returns a list, and `() => Book` a single book. `findOne` and `itemCache` need a list. Takes all options of `@Query()` too.
 
 | Option           | Default                  | Description                                                                            |
 | ---------------- | ------------------------ | -------------------------------------------------------------------------------------- |

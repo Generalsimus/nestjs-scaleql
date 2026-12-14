@@ -28,13 +28,13 @@ export class BatchRunner {
 
   /** Never fails. The servers have `expireMs` to fetch their answers. */
   async run(batch: Batch, requests: QueuedRequest[], expireMs: number): Promise<void> {
-    const { name, method, hook } = batch;
+    const { name, hook } = batch;
     try {
       const afterRun = hook?.(requests);
       const { results, trace } = await this.tracing.runBatch(
         name,
         requests,
-        () => executeBatch(name, requests, method, this.logger),
+        () => executeBatch(batch, requests, this.logger),
       );
 
       const answers = new Map<string, Answer>();

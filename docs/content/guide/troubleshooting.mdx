@@ -11,6 +11,10 @@ description: Causes and fixes for nestjs-scaleql errors and surprising results, 
 
 Your method left out a request, or changed its `key`. Return one answer for every request and copy `key` from it. If nothing was found, return an empty list.
 
+### "returned a list" or "needs a query that returns a list"
+
+The type of the query has no brackets. Write `() => [Book]` instead of `() => Book`. Up to version 0.2, `() => Book` meant a list, so every query of an older app needs the brackets. See [Batch queries](/guide/queries).
+
 ### "no batch result after … ms"
 
 The method took longer than `timeoutMs`, or the server that ran the batch crashed. Look for a slow database query first. A mutation with this error **may still have run**, so check before you send it again.

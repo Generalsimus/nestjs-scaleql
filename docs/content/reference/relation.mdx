@@ -21,7 +21,7 @@ Adds a field to a model and fills it with a batch query. Replaces `@Field()`.
 | `resolver` | `() => Type` | The class that has the query |
 | `listArg` | `string` | The argument of the query that gets the value. Must be a list |
 | `parentField` | `string` | The field of this model that has the value. It doesn't need `@Field()` |
-| `query` | `string` | The name of the method with `@BatchQuery()` |
+| `query` | `string` | The name of the method with `@BatchQuery()`. It must return a list |
 
 The value of `parentField` can be a list, for example `tagIds`. Then the whole list is passed on. If it is `null`, the query does not run.
 

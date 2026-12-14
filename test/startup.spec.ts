@@ -26,7 +26,7 @@ describe('starting an app', () => {
     const createResolver = (query: string) => {
       @Resolver()
       class ItemsResolver {
-        @BatchQuery(() => Int, () => IdsArgs, { name: query })
+        @BatchQuery(() => [Int], () => IdsArgs, { name: query })
         items(requests: BatchRequest<IdsArgs>[]) {
           return requests.map(({ key }) => ({ key, data: [] }));
         }
@@ -44,7 +44,7 @@ describe('starting an app', () => {
     class TenantResolver {
       constructor(readonly tenant: Tenant) {}
 
-      @BatchQuery(() => Int, () => IdsArgs)
+      @BatchQuery(() => [Int], () => IdsArgs)
       items(requests: BatchRequest<IdsArgs>[]) {
         return requests.map(({ key }) => ({ key, data: [] }));
       }
@@ -57,7 +57,7 @@ describe('starting an app', () => {
     const createBase = (entity: string) => {
       @Resolver({ isAbstract: true })
       abstract class BaseResolver {
-        @BatchQuery(() => String, () => IdsArgs, {
+        @BatchQuery(() => [String], () => IdsArgs, {
           name: `find${entity}`,
           key: ({ ids }) => ids.join(),
           cacheTtlMs: 5_000,
@@ -102,7 +102,7 @@ describe('starting an app', () => {
 
     @Resolver()
     class PetsResolver {
-      @BatchQuery(() => String, () => IdsArgs)
+      @BatchQuery(() => [String], () => IdsArgs)
       pets(requests: BatchRequest<IdsArgs>[]) {
         return requests.map(({ key, args }) => ({
           key,

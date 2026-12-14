@@ -124,7 +124,7 @@ const createdAt = new Date('2026-01-01T00:00:00.000Z');
 class ItemsResolver {
   // The guard is above on purpose: it must protect `item` as well as `items`.
   @UseGuards(NotForbiddenGuard)
-  @BatchQuery(() => Item, () => ItemsArgs, {
+  @BatchQuery(() => [Item], () => ItemsArgs, {
     findOne: 'item',
     maxWaitMs: 400,
   })
@@ -138,7 +138,7 @@ class ItemsResolver {
   }
 
   // Waits far longer than the test, so only a full batch can run it.
-  @BatchQuery(() => String, () => PairArgs, {
+  @BatchQuery(() => [String], () => PairArgs, {
     name: 'pair',
     maxWaitMs: 60_000,
     maxBatchWeight: 3,
@@ -152,7 +152,7 @@ class ItemsResolver {
   }
 
   // A request counts as many as it has ids. Owner "bad" gives a wrong weight.
-  @BatchQuery(() => Int, () => OwnedItemsArgs, {
+  @BatchQuery(() => [Int], () => OwnedItemsArgs, {
     maxWaitMs: 1_000,
     maxBatchWeight: 10,
     weight: ({ ids, owner }) => (owner === 'bad' ? -1 : ids.length),
@@ -162,7 +162,7 @@ class ItemsResolver {
     return requests.map(({ key, args }) => ({ key, data: args.ids }));
   }
 
-  @BatchQuery(() => Item, () => OwnedItemsArgs, {
+  @BatchQuery(() => [Item], () => OwnedItemsArgs, {
     maxWaitMs: 1_000,
     maxBatchWeight: 10,
     weight: ({ ids }) => ids.length,
@@ -177,7 +177,7 @@ class ItemsResolver {
   }
 
   // Upper and lower case count as the same request.
-  @BatchQuery(() => String, () => BrokenArgs, {
+  @BatchQuery(() => [String], () => BrokenArgs, {
     maxWaitMs: 50,
     key: uncachedKey,
   })
@@ -187,7 +187,7 @@ class ItemsResolver {
   }
 
   // Cached only with mode "cache".
-  @BatchQuery(() => String, () => BrokenArgs, {
+  @BatchQuery(() => [String], () => BrokenArgs, {
     findOne: 'whoAmI',
     maxWaitMs: 50,
     cacheTtlMs: ({ mode }) => (mode === 'cache' ? 5_000 : 0),
@@ -200,7 +200,7 @@ class ItemsResolver {
     }));
   }
 
-  @BatchQuery(() => Int, () => BrokenArgs, {
+  @BatchQuery(() => [Int], () => BrokenArgs, {
     key: modeKey,
     cacheTtlMs: 5_000,
   })
@@ -209,7 +209,7 @@ class ItemsResolver {
     return requests.map(({ key }) => ({ key, data: [batches.length] }));
   }
 
-  @BatchQuery(() => String, () => BrokenArgs, {
+  @BatchQuery(() => [String], () => BrokenArgs, {
     key: ({ mode }) => mode,
     maxWaitMs: 50,
   })
@@ -219,7 +219,7 @@ class ItemsResolver {
   }
 
   // Admins share one answer, everyone else has their own.
-  @BatchQuery(() => String, () => BrokenArgs, {
+  @BatchQuery(() => [String], () => BrokenArgs, {
     key: ({ mode }, user: TestUser | null) => `${user?.role === 'admin' ? 'admins' : user?.id}:${mode}`,
     maxWaitMs: 50,
     cacheTtlMs: 5_000,
@@ -232,7 +232,7 @@ class ItemsResolver {
     }));
   }
 
-  @BatchQuery(() => Item, () => ItemsArgs, {
+  @BatchQuery(() => [Item], () => ItemsArgs, {
     key: ({ ids }, user: TestUser | null) => `${user?.role}:${ids.join()}`,
     itemCache: {
       listArg: 'ids',
@@ -249,7 +249,7 @@ class ItemsResolver {
     }));
   }
 
-  @BatchQuery(() => Int, () => BrokenArgs, {
+  @BatchQuery(() => [Int], () => BrokenArgs, {
     key: ownModeKey,
     cacheTtlMs: 5_000,
   })
@@ -259,7 +259,7 @@ class ItemsResolver {
   }
 
   // The item key forgets the user, the request key has it by default.
-  @BatchQuery(() => Item, () => ItemsArgs, {
+  @BatchQuery(() => [Item], () => ItemsArgs, {
     itemCache: {
       listArg: 'ids',
       matchBy: (item) => item.id,
@@ -275,13 +275,13 @@ class ItemsResolver {
     }));
   }
 
-  @BatchQuery(() => String, () => BrokenArgs, { cacheTtlMs: () => NaN })
+  @BatchQuery(() => [String], () => BrokenArgs, { cacheTtlMs: () => NaN })
   badTtl(requests: BatchRequest<BrokenArgs>[]) {
     batches.push(requests);
     return requests.map(({ key }) => ({ key, data: [key] }));
   }
 
-  @BatchQuery(() => Item, () => BrokenArgs, {
+  @BatchQuery(() => [Item], () => BrokenArgs, {
     findOne: 'cachedOne',
     maxWaitMs: 10,
     key: modeKey,
@@ -293,7 +293,7 @@ class ItemsResolver {
   }
 
   // Finds no item for 404, and an item nobody asked for with owner "wrong".
-  @BatchQuery(() => Item, () => OwnedItemsArgs, {
+  @BatchQuery(() => [Item], () => OwnedItemsArgs, {
     findOne: 'ownedItem',
     itemCache: {
       listArg: 'ids',
@@ -334,7 +334,7 @@ class ItemsResolver {
     return requests.map(({ key }, index) => ({ key, data: index + 1 }));
   }
 
-  @BatchQuery(() => Int, () => BrokenArgs)
+  @BatchQuery(() => [Int], () => BrokenArgs)
   broken([{ args }]: BatchRequest<BrokenArgs>[]): BatchResponse<number[]>[] | Promise<never> {
     if (args.mode === 'throw') throw new Error('database is down');
     if (args.mode === 'hang') return new Promise(() => {});
@@ -345,7 +345,7 @@ class ItemsResolver {
 @Resolver(() => ParentItem)
 class ChildrenResolver {
   // Id 0 becomes null: a parent without a value for its relations.
-  @BatchQuery(() => ParentItem, () => ParentIdsArgs)
+  @BatchQuery(() => [ParentItem], () => ParentIdsArgs)
   parents(requests: BatchRequest<ParentIdsArgs>[]) {
     return requests.map(({ key, args }) => ({
       key,
@@ -354,7 +354,7 @@ class ChildrenResolver {
   }
 
   // Parent 2 has no children.
-  @BatchQuery(() => String, () => ParentIdsArgs, { maxWaitMs: 100 })
+  @BatchQuery(() => [String], () => ParentIdsArgs, { maxWaitMs: 100 })
   children(requests: BatchRequest<ParentIdsArgs, TestUser>[]) {
     batches.push(requests);
     return requests.map(({ key, args, user }) => ({
@@ -363,7 +363,7 @@ class ChildrenResolver {
     }));
   }
 
-  @BatchQuery(() => Int, () => ParentIdsArgs, { maxWaitMs: 100 })
+  @BatchQuery(() => [Int], () => ParentIdsArgs, { maxWaitMs: 100 })
   childCounts(requests: BatchRequest<ParentIdsArgs>[]) {
     batches.push(requests);
     return requests.map(({ key, args }) => ({
@@ -1076,7 +1076,7 @@ describe('batching', () => {
         }
       }
       const decorate = BatchQuery(
-        () => Item,
+        () => [Item],
         () => OwnedItemsArgs,
         {
           cacheTtlMs: 1,

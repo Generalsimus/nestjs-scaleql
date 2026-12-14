@@ -13,7 +13,7 @@ const books: Book[] = [
 export class BooksResolver {
   private readonly logger = new Logger(BooksResolver.name);
 
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     // The default is 20. More time makes the demo easy to see.
     maxWaitMs: 50,
   })

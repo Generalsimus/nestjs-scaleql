@@ -28,7 +28,7 @@ const linksOf = (span: ReadableSpan) => span.links.map((link) => link.context.sp
 
 @Resolver()
 class TracedResolver {
-  @BatchQuery(() => String, () => ModeArgs, {
+  @BatchQuery(() => [String], () => ModeArgs, {
     key: ({ mode }) => mode,
     maxWaitMs: 100,
     maxBatchWeight: 200,

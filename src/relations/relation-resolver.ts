@@ -1,7 +1,7 @@
 import { Inject, type Type } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { Context, Parent, ResolveField, type ResolveFieldOptions, Resolver } from '@nestjs/graphql';
-import { getItemType } from './item-type.js';
+import { getReturnType, toItemType } from '../return-type.js';
 
 /** A field of a model that is filled by a batch query. */
 export interface RelationDefinition {
@@ -59,9 +59,11 @@ export function addRelation(relation: RelationDefinition): void {
 /** The field has the type that the query returns. */
 function toFieldType({ model, field, resolver, query, one }: RelationDefinition) {
   const target = resolver();
-  const itemType = getItemType(target?.prototype[query]);
-  if (!itemType) {
-    throw new Error(`@Relation() ${model.name}.${field}: ${target?.name} has no method ${query} with @BatchQuery()`);
+  const name = `@Relation() ${model.name}.${field}`;
+  const returnType = getReturnType(target?.prototype[query]);
+  if (!returnType) {
+    throw new Error(`${name}: ${target?.name} has no method ${query} with @BatchQuery()`);
   }
-  return one ? itemType() : [itemType()];
+  const itemType = toItemType(returnType, name);
+  return one ? itemType : [itemType];
 }

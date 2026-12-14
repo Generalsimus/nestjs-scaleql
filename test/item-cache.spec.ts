@@ -42,7 +42,7 @@ class Labelled {
 
 @Resolver()
 class ElementsResolver {
-  @BatchQuery(() => Labelled, () => RefsArgs, {
+  @BatchQuery(() => [Labelled], () => RefsArgs, {
     itemCache: {
       listArg: 'refs',
       matchBy: ({ type = '', id = 0 }) => ({ id, type }),
@@ -60,7 +60,7 @@ class ElementsResolver {
     }));
   }
 
-  @BatchQuery(() => Labelled, () => DaysArgs, {
+  @BatchQuery(() => [Labelled], () => DaysArgs, {
     itemCache: {
       listArg: 'days',
       matchBy: ({ at = new Date(0) }) => at,
@@ -75,7 +75,7 @@ class ElementsResolver {
   }
 
   // Changes its args, which must not change what is cached.
-  @BatchQuery(() => Labelled, () => PageArgs, {
+  @BatchQuery(() => [Labelled], () => PageArgs, {
     itemCache: {
       listArg: 'ids',
       matchBy: ({ id = 0 }) => id,
@@ -89,7 +89,7 @@ class ElementsResolver {
     });
   }
 
-  @BatchQuery(() => Labelled, () => IdsArgs, {
+  @BatchQuery(() => [Labelled], () => IdsArgs, {
     key: ({ ids }) => ids.join(),
     itemCache: {
       listArg: 'ids',

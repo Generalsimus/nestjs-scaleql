@@ -1,11 +1,16 @@
 ---
 title: Batch GraphQL queries in NestJS
-description: Write batch queries that load everything in one database call. Find a single item, report an error for one request, and limit the size of a batch.
+description: Load everything in one database call. Return a list or a single element, report an error for one request, and limit the size of a batch.
 ---
 
 # Batch queries
 
-`@BatchQuery()` always returns a **list**. The GraphQL query gets the name of your method.
+The GraphQL query gets the name of your method. Its type says what **one client** gets, as in a normal `@Query()`:
+
+| You write | Each client gets | Your method returns |
+| --- | --- | --- |
+| `() => [Book]` | a list | `data: [book, …]` |
+| `() => Book` | a single book | `data: book` |
 
 ## Load everything in one call
 
@@ -22,7 +27,16 @@ Don't call the database inside `requests.map()`. That gives you one query per re
 
 </Callout>
 
-## Find a single item
+## Return a single element
+
+Leave out the brackets around the type. Your method still gets a list of requests, but `data` is now one element:
+
+```ts file=queries.ts#single {1,8}
+```
+
+If there can be nothing, add `nullable: true` to the options and return `data: null`.
+
+## A list and a single item from one method
 
 `findOne` adds a second GraphQL query to the same method:
 
@@ -38,7 +52,7 @@ Clients can now use both:
 }
 ```
 
-You don't write anything for the second one. It shares batches and cache with the first.
+You don't write anything for the second one. It shares batches and cache with the first. This works only for a query that returns a list.
 
 ## Report an error for one request
 

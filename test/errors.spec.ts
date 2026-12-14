@@ -22,12 +22,12 @@ function createResolver() {
 
   @Resolver()
   class FailingResolver {
-    @BatchQuery(() => String, () => ModeArgs, { key: modeKey, cacheTtlMs: 5_000 })
+    @BatchQuery(() => [String], () => ModeArgs, { key: modeKey, cacheTtlMs: 5_000 })
     byDefault(requests: BatchRequest<ModeArgs>[]) {
       return fail(requests);
     }
 
-    @BatchQuery(() => String, () => ModeArgs, {
+    @BatchQuery(() => [String], () => ModeArgs, {
       cacheTtlMs: ({ mode }) => (mode === 'live' ? 0 : 5_000),
       errorTtlMs: 5_000,
     })
@@ -35,7 +35,7 @@ function createResolver() {
       return fail(requests);
     }
 
-    @BatchQuery(() => String, () => ModeArgs, {
+    @BatchQuery(() => [String], () => ModeArgs, {
       cacheTtlMs: 5_000,
       errorTtlMs: (error) => (error instanceof NotFoundException ? 300 : 0),
     })
@@ -43,7 +43,7 @@ function createResolver() {
       return fail(requests);
     }
 
-    @BatchQuery(() => String, () => ModeArgs, {
+    @BatchQuery(() => [String], () => ModeArgs, {
       cacheTtlMs: 5_000,
       errorTtlMs: () => NaN,
     })
@@ -51,7 +51,7 @@ function createResolver() {
       return fail(requests);
     }
 
-    @BatchQuery(() => String, () => ModeArgs)
+    @BatchQuery(() => [String], () => ModeArgs)
     uncached(requests: BatchRequest<ModeArgs>[]) {
       return fail(requests);
     }
@@ -126,7 +126,7 @@ describe('errorTtlMs', () => {
   it('is refused where nothing is cached', () => {
     const decorate = (options: object) => () => {
       class SomeResolver {
-        @BatchQuery(() => String, () => IdsArgs, options)
+        @BatchQuery(() => [String], () => IdsArgs, options)
         find(requests: BatchRequest<IdsArgs>[]) {
           return requests.map(({ key }) => ({ key, data: [] }));
         }
@@ -144,7 +144,7 @@ describe('errorTtlMs', () => {
 describe('unusual errors and data', () => {
   @Resolver()
   class OddResolver {
-    @BatchQuery(() => String, () => ModeArgs)
+    @BatchQuery(() => [String], () => ModeArgs)
     odd(requests: BatchRequest<ModeArgs>[]) {
       if (requests.some(({ args }) => args.mode === 'bare')) {
         throw Object.assign(Object.create(null), { reason: 'bare object' });

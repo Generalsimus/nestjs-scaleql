@@ -6,7 +6,7 @@ import { Book, db } from './shared.js';
 @Resolver(() => Book)
 export class BooksResolver {
   // #region count-query
-  @BatchQuery(() => Int, () => AuthorBooksArgs, {
+  @BatchQuery(() => [Int], () => AuthorBooksArgs, {
     key: ({ authorIds }) => authorIds.join(),
   })
   async getAuthorBookCounts(requests: BatchRequest<AuthorBooksArgs>[]) {

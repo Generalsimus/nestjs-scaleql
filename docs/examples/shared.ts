@@ -22,6 +22,16 @@ export class Order {
   userId: number | null;
 }
 
+@ObjectType()
+export class AuthorStats {
+  @Field(() => Int) bookCount: number;
+}
+
+@ArgsType()
+export class AuthorStatsArgs {
+  @Field(() => Int) authorId: number;
+}
+
 @ArgsType()
 export class BooksArgs {
   @Field(() => [Int]) ids: number[];

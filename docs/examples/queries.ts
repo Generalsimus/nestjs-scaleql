@@ -1,12 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
 import { Resolver } from '@nestjs/graphql';
 import { BatchQuery, type BatchRequest } from 'nestjs-scaleql';
-import { Book, BooksArgs, db } from './shared.js';
+import { AuthorStats, AuthorStatsArgs, Book, BooksArgs, db } from './shared.js';
 
 @Resolver(() => Book)
 export class BooksResolver {
   // #region one-load
-  @BatchQuery(() => Book, () => BooksArgs)
+  @BatchQuery(() => [Book], () => BooksArgs)
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
     // One database call for the whole batch.
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
@@ -21,10 +21,26 @@ export class BooksResolver {
   // #endregion one-load
 }
 
+@Resolver(() => AuthorStats)
+export class AuthorStatsResolver {
+  // #region single
+  @BatchQuery(() => AuthorStats, () => AuthorStatsArgs)
+  async getAuthorStats(requests: BatchRequest<AuthorStatsArgs>[]) {
+    const ids = new Set(requests.map(({ args }) => args.authorId));
+    const counts = await db.books.countByAuthors([...ids]);
+
+    return requests.map(({ key, args }) => ({
+      key,
+      data: { bookCount: counts.get(args.authorId) ?? 0 },
+    }));
+  }
+  // #endregion single
+}
+
 @Resolver(() => Book)
 export class FindOneResolver {
   // #region find-one
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     findOne: 'getBook',
   })
   getBooks(requests: BatchRequest<BooksArgs>[]) {
@@ -37,7 +53,7 @@ export class FindOneResolver {
 @Resolver(() => Book)
 export class SizeResolver {
   // #region size
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     // At most 100 ids in one batch.
     weight: ({ ids }) => ids.length,
     maxBatchWeight: 100,
@@ -52,7 +68,7 @@ export class SizeResolver {
 @Resolver(() => Book)
 export class ErrorsResolver {
   // #region errors
-  @BatchQuery(() => Book, () => BooksArgs)
+  @BatchQuery(() => [Book], () => BooksArgs)
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
     const books = await db.books.findByIds([...ids]);

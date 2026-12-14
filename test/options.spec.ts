@@ -1,7 +1,7 @@
 import type { Type } from '@nestjs/common';
 import { ArgsType, Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { describe, expect, it } from 'vitest';
-import { BatchMutation, type BatchMutationOptions, BatchQuery, type BatchQueryOptions, type BatchRequest } from '../src/index.js';
+import { type BatchListQueryOptions, BatchMutation, type BatchMutationOptions, BatchQuery, type BatchRequest } from '../src/index.js';
 import { IdsArgs, isMemory, newPrefix, startApp } from './support/start-app.js';
 
 @ObjectType()
@@ -33,7 +33,7 @@ describe('every option, on three servers', () => {
   const ownKey = ({ ids }: IdsArgs, user: { id: string | number } | null) => `${user?.id}:${ids.join()}`;
   const item = { listArg: 'ids', matchBy: ({ id }: Note) => id } as const;
 
-  const queries: [string, BatchQueryOptions<IdsArgs, Note>, { isPublic: boolean }?][] = [
+  const queries: [string, BatchListQueryOptions<IdsArgs, Note>, { isPublic: boolean }?][] = [
     ['no options', {}],
     ['maxWaitMs 0', { maxWaitMs: 0 }],
     ['maxBatchWeight 1', { maxBatchWeight: 1 }],
@@ -84,7 +84,7 @@ describe('every option, on three servers', () => {
     const servers = await startServers(() => {
       @Resolver(() => Note)
       class NotesResolver {
-        @BatchQuery(() => Note, () => IdsArgs, { ...options, findOne: 'note' })
+        @BatchQuery(() => [Note], () => IdsArgs, { ...options, findOne: 'note' })
         notes(requests: BatchRequest<IdsArgs>[]) {
           return requests.map(({ key, args: { ids }, user }) => (ids.includes(13) ? { key, error: new Error(`13 of ${ownerOf(user)}`) } : { key, data: ids.map((id) => ({ id, owner: ownerOf(user) })) }));
         }

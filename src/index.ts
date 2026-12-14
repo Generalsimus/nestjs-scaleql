@@ -5,6 +5,6 @@ export type { BatchModuleAsyncOptions, BatchModuleOptions, BatchRedisOptions } f
 export { clearCache, clearCacheMany } from './caching/clear-cache.js';
 export { BatchModule } from './batch.module.js';
 export { BatchMutation, type BatchMutationOptions } from './decorators/batch-mutation.decorator.js';
-export { BatchQuery, type BatchQueryOptions } from './decorators/batch-query.decorator.js';
+export { BatchQuery, type BatchListQueryOptions, type BatchQueryOptions } from './decorators/batch-query.decorator.js';
 export type { BatchItemCacheOptions } from './decorators/item-cache.options.js';
 export { Relation, type RelationOptions } from './decorators/relation.decorator.js';

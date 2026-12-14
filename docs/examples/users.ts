@@ -14,7 +14,7 @@ BatchModule.forRoot({
 @Resolver(() => Order)
 export class OrdersResolver {
   // #region private
-  @BatchQuery(() => Order, () => OrdersArgs)
+  @BatchQuery(() => [Order], () => OrdersArgs)
   async getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
     // The ids of all users in the batch. Guests have none.
     const userIds = requests.flatMap(({ user }) => user?.id ?? []);
@@ -33,7 +33,7 @@ export class OrdersResolver {
   // #endregion private
 
   // #region group
-  @BatchQuery(() => Order, () => OrdersArgs, {
+  @BatchQuery(() => [Order], () => OrdersArgs, {
     key: ({ product }, user: User | null) =>
       JSON.stringify([
         user?.role === 'admin' ? 'admins' : `user:${user?.id}`,
@@ -63,7 +63,7 @@ export class OrdersResolver {
 @Resolver(() => Book)
 export class BooksResolver {
   // #region public
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     key: ({ ids }) => ids.join(),
   })
   getBooks(requests: BatchRequest<BooksArgs>[]) {

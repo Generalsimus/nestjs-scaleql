@@ -1,21 +1,16 @@
 import type { Type } from '@nestjs/common';
-import { type GqlTypeReference, Query, type QueryOptions } from '@nestjs/graphql';
+import { type GqlTypeReference, Query, type QueryOptions, type ReturnTypeFunc, type ReturnTypeFuncValue } from '@nestjs/graphql';
 import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchErrorTtlFunction, BatchOptions, BatchTtlFunction } from '../batch.types.js';
 import { type BatchDefinition, toBatchName } from '../batching/batch-definition.js';
+import { checkData, setReturnType, toItemType } from '../return-type.js';
 import { batchMethod, type BatchMethodDecorator, type RequestHandler } from './batch-method.js';
 import { type BatchItemCacheOptions, toItemCacheDefinition } from './item-cache.options.js';
-import { setItemType } from '../relations/item-type.js';
 import { registerOperation } from './register-operation.js';
 
-export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
+/** The options of every batch query. */
+export type BatchQueryOptions<TArgs = unknown> = QueryOptions &
   BatchOptions<TArgs> & {
-    /**
-     * Adds a second GraphQL query with this name. It takes the same arguments
-     * and returns the first item found, or null.
-     */
-    findOne?: string;
-
     /**
      * Keeps each response in Redis for this many milliseconds. Requests with the
      * same `key` get it without running the method, so they can receive data that
@@ -31,22 +26,42 @@ export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
      * `errorTtlMs` of BatchModule.
      */
     errorTtlMs?: number | BatchErrorTtlFunction;
-
-    /**
-     * Caches the items one by one instead of the whole response. The method
-     * only receives the elements of the list that are not in Redis yet.
-     */
-    itemCache?: BatchItemCacheOptions<TArgs, TItem>;
   };
 
+/** The options of a batch query that returns a list. */
+export type BatchListQueryOptions<TArgs = unknown, TItem = unknown> = BatchQueryOptions<TArgs> & {
+  /**
+   * Adds a second GraphQL query with this name. It takes the same arguments
+   * and returns the first item found, or null.
+   */
+  findOne?: string;
+
+  /**
+   * Caches the items one by one instead of the whole response. The method
+   * only receives the elements of the list that are not in Redis yet.
+   */
+  itemCache?: BatchItemCacheOptions<TArgs, TItem>;
+};
+
+type OptionsFor<TArgs, TReturn> = TReturn extends readonly GqlTypeReference<infer TItem>[] ? BatchListQueryOptions<TArgs, TItem> : BatchQueryOptions<TArgs>;
+
+/** Everything but a list. TypeScript shows this name in its errors. */
+type NotAList = string | number | bigint | boolean | null | undefined | (object & { readonly [Symbol.iterator]?: never });
+
+/** What the method returns for a request. A scalar can be anything, such as JSON. */
+type DataFor<TReturn> = TReturn extends readonly unknown[] ? readonly unknown[] | null : TReturn extends Type ? NotAList : unknown;
+
 /**
- * A GraphQL query that returns a list of `itemType`. Its requests are collected
- * in Redis and run as one batch. Replaces `@Query()` and `@Args()`. The query is
- * named after the method.
+ * A GraphQL query whose requests are collected in Redis and run as one batch.
+ * Replaces `@Query()` and `@Args()`. The query is named after the method.
+ *
+ * `returnType` and `argsType` describe a single request, as clients see it:
+ * `() => [Book]` returns a list, and `() => Book` a single book.
  *
  * @see https://generalsimus.github.io/nestjs-scaleql/reference/batch-query
  */
-export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>, argsType: () => Type<TArgs>, options: BatchQueryOptions<TArgs, TItem> = {}): BatchMethodDecorator<TArgs, readonly unknown[] | null> {
+export function BatchQuery<TArgs, TReturn extends ReturnTypeFuncValue>(returnType: () => TReturn, argsType: () => Type<TArgs>, options?: OptionsFor<TArgs, TReturn>): BatchMethodDecorator<TArgs, DataFor<TReturn>>;
+export function BatchQuery<TArgs>(returnType: ReturnTypeFunc, argsType: () => Type<TArgs>, options: BatchListQueryOptions<TArgs> = {}): BatchMethodDecorator<TArgs> {
   const { maxWaitMs, maxBatchWeight, weight, key, cacheTtlMs, errorTtlMs, itemCache, findOne, ...queryOptions } = options;
 
   return (target, propertyKey, descriptor) => {
@@ -58,17 +73,19 @@ export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>
       maxBatchWeight,
       weight,
       key,
+      checkData: (data) => checkData(name, returnType, data),
       ...toCacheDefinition(name, { cacheTtlMs, errorTtlMs, itemCache }),
     });
+    const toListType = () => [toItemType(returnType, `${name}: itemCache`)];
     registerOperation(
-      Query(() => [itemType()], queryOptions),
+      Query(itemCache ? toListType : returnType, queryOptions),
       argsType,
       target,
       propertyKey,
       descriptor,
     );
 
-    setItemType(findMany, itemType);
+    setReturnType(findMany, returnType);
 
     if (!findOne) return;
     if (findOne === (queryOptions.name ?? propertyKey)) {
@@ -76,7 +93,7 @@ export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>
     }
     const findOneKey = `${String(propertyKey)}FindOne`;
     registerOperation(
-      Query(itemType, { ...queryOptions, name: findOne, nullable: true }),
+      Query(() => toItemType(returnType, `${name}: findOne`), { ...queryOptions, name: findOne, nullable: true }),
       argsType,
       target,
       findOneKey,
@@ -86,7 +103,7 @@ export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>
 }
 
 /** Checks what can be checked at startup. */
-function toCacheDefinition<TArgs, TItem>(name: string, { cacheTtlMs = 0, errorTtlMs, itemCache }: Pick<BatchQueryOptions<TArgs, TItem>, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'>): Pick<BatchDefinition, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'> {
+function toCacheDefinition<TArgs, TItem>(name: string, { cacheTtlMs = 0, errorTtlMs, itemCache }: Pick<BatchListQueryOptions<TArgs, TItem>, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'>): Pick<BatchDefinition, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'> {
   if (itemCache && cacheTtlMs !== 0) {
     throw new Error(`${name}: use either cacheTtlMs or itemCache, not both`);
   }

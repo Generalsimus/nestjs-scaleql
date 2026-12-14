@@ -11,7 +11,7 @@ export class AuthorBooksArgs {
 
 @Resolver(() => Book)
 export class BooksResolver {
-  @BatchQuery(() => Book, () => AuthorBooksArgs, {
+  @BatchQuery(() => [Book], () => AuthorBooksArgs, {
     key: ({ authorIds }) => authorIds.join(),
   })
   async getAuthorBooks(requests: BatchRequest<AuthorBooksArgs>[]) {

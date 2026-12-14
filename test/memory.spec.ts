@@ -62,7 +62,7 @@ describe('an app without Redis', () => {
     const batches: string[][] = [];
     @Resolver()
     class WordsResolver {
-      @BatchQuery(() => String, () => ModeArgs, { cacheTtlMs: 10_000 })
+      @BatchQuery(() => [String], () => ModeArgs, { cacheTtlMs: 10_000 })
       words(requests: BatchRequest<ModeArgs>[]) {
         batches.push(requests.map(({ args }) => args.mode));
         return requests.map(({ key, args }) => ({ key, data: [args.mode] }));

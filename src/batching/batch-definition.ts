@@ -21,6 +21,8 @@ export interface BatchDefinition {
   /** Not set when the default of the module counts. */
   errorTtlMs?: BatchErrorTtlFunction;
   itemCache?: ItemCacheDefinition;
+  /** Throws when the method returned data that doesn't fit the GraphQL type. */
+  checkData?(data: unknown): void;
 }
 
 /**

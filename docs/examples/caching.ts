@@ -28,7 +28,7 @@ declare function createOrders(
 @Resolver(() => Book)
 export class SearchResolver {
   // #region response
-  @BatchQuery(() => Book, () => SearchBooksArgs, {
+  @BatchQuery(() => [Book], () => SearchBooksArgs, {
     cacheTtlMs: 10_000, // 10 seconds
   })
   searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
@@ -41,7 +41,7 @@ export class SearchResolver {
 @Resolver(() => Book)
 export class SearchTimeResolver {
   // #region ttl-function
-  @BatchQuery(() => Book, () => SearchBooksArgs, {
+  @BatchQuery(() => [Book], () => SearchBooksArgs, {
     // Without a text, it lists the newest books. Keep those fresh.
     cacheTtlMs: ({ text }) => (text ? 60_000 : 0),
   })
@@ -58,7 +58,7 @@ export const myOrdersKey = ({ product }: OrdersArgs, user: User | null) =>
 
 @Resolver(() => Order)
 export class OrdersResolver {
-  @BatchQuery(() => Order, () => OrdersArgs, {
+  @BatchQuery(() => [Order], () => OrdersArgs, {
     key: myOrdersKey,
     cacheTtlMs: 10_000,
   })
@@ -90,7 +90,7 @@ export class OrdersResolver {
 @Resolver(() => Book)
 export class ErrorsResolver {
   // #region errors
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     cacheTtlMs: 60_000,
     errorTtlMs: (error) => (error instanceof NotFoundException ? 5_000 : 0),
   })
@@ -117,7 +117,7 @@ export const translatedBookKey = (
 
 @Resolver(() => Book)
 export class TranslatedBooksResolver {
-  @BatchQuery(() => Book, () => TranslatedBooksArgs, {
+  @BatchQuery(() => [Book], () => TranslatedBooksArgs, {
     itemCache: {
       listArg: 'ids',
       matchBy: (book) => book.id,
@@ -143,7 +143,7 @@ export async function clearTranslations(id: number) {
 @Resolver(() => Book)
 export class BooksResolver {
   // #region item
-  @BatchQuery(() => Book, () => BooksArgs, {
+  @BatchQuery(() => [Book], () => BooksArgs, {
     itemCache: {
       // Split this argument.
       listArg: 'ids',

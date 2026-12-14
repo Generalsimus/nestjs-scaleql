@@ -25,7 +25,7 @@ describe('several servers', () => {
     const batches: number[] = [];
     @Resolver()
     class TimedResolver {
-      @BatchQuery(() => String, () => ModeArgs, { maxWaitMs: 300 })
+      @BatchQuery(() => [String], () => ModeArgs, { maxWaitMs: 300 })
       timed(requests: BatchRequest<ModeArgs>[]) {
         batches.push(requests.length);
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
@@ -50,7 +50,7 @@ describe('several servers', () => {
   it('runs the batch of a server that has gone away', async () => {
     @Resolver()
     class ShortResolver {
-      @BatchQuery(() => String, () => ModeArgs, { maxWaitMs: 300 })
+      @BatchQuery(() => [String], () => ModeArgs, { maxWaitMs: 300 })
       short(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key, args }) => ({ key, data: [args.mode] }));
       }
@@ -100,7 +100,7 @@ describe('several servers', () => {
   it('runs a batch that it was just taking when it stops', async () => {
     @Resolver()
     class TakenResolver {
-      @BatchQuery(() => String, () => ModeArgs, { maxWaitMs: 100 })
+      @BatchQuery(() => [String], () => ModeArgs, { maxWaitMs: 100 })
       taken(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key, args }) => ({ key, data: [args.mode] }));
       }
@@ -129,7 +129,7 @@ describe('several servers', () => {
   it('answers after the connections were cut', async () => {
     @Resolver()
     class CutResolver {
-      @BatchQuery(() => String, () => ModeArgs, { maxWaitMs: 300 })
+      @BatchQuery(() => [String], () => ModeArgs, { maxWaitMs: 300 })
       cut(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
       }
@@ -180,7 +180,7 @@ describe('several servers', () => {
   it('waits for a Redis that starts after it', async () => {
     @Resolver()
     class EarlyResolver {
-      @BatchQuery(() => String, () => ModeArgs)
+      @BatchQuery(() => [String], () => ModeArgs)
       early(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
       }
@@ -212,7 +212,7 @@ describe('several servers', () => {
   it('does not wait long for a slow cache', async () => {
     @Resolver()
     class CachedResolver {
-      @BatchQuery(() => String, () => ModeArgs, { cacheTtlMs: 1_000 })
+      @BatchQuery(() => [String], () => ModeArgs, { cacheTtlMs: 1_000 })
       cached(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
       }

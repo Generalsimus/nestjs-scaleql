@@ -6,14 +6,14 @@ description: All options of the @BatchQuery() decorator for NestJS GraphQL, with
 # @BatchQuery()
 
 ```ts
-@BatchQuery(itemType, argsType, options?)
+@BatchQuery(returnType, argsType, options?)
 ```
 
-A GraphQL query that returns a list. Replaces `@Query()` and `@Args()`.
+A GraphQL query whose requests run in batches. Replaces `@Query()` and `@Args()`.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `itemType` | `() => Type` | What the list contains, for example `() => Book` |
+| `returnType` | `() => Type` | What **one** client gets: `() => [Book]` for a list, `() => Book` for a single book |
 | `argsType` | `() => Type` | A class with `@ArgsType()` |
 | `options` | `object` | See below. Takes all [NestJS query options](https://docs.nestjs.com/graphql/resolvers) too, like `name` and `description` |
 
@@ -58,7 +58,7 @@ If the key doesn't use `user`, the answer is public and the method gets `user: n
 
 - **Type:** `string`
 
-Adds a second query with this name. It takes the same arguments and returns the first item, or `null`.
+Only for a query that returns a list. Adds a second query with this name. It takes the same arguments and returns the first item, or `null`.
 
 ## Caching
 
@@ -80,7 +80,7 @@ How many **milliseconds** to keep an error that the method returns as `{ key, er
 
 ### `itemCache`
 
-Caches every item separately. See [Caching](/guide/caching#cache-every-item).
+Only for a query that returns a list. Caches every item separately. See [Caching](/guide/caching#cache-every-item).
 
 | Option | Type | Description |
 | --- | --- | --- |

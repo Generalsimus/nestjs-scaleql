@@ -1,7 +1,8 @@
 import type { Logger } from '@nestjs/common';
-import type { BatchMethod, BatchRequest, BatchResponse } from '../batch.types.js';
+import type { BatchRequest, BatchResponse } from '../batch.types.js';
 import type { Result } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
+import type { Batch } from './batch-definition.js';
 
 export interface BatchResult extends Result {
   /** The error was not returned for this request: the method itself failed. */
@@ -12,7 +13,7 @@ export interface BatchResult extends Result {
  * Runs the method once, with requests that have the same key merged. The result
  * has an entry for every key: an error if the method failed or left it out.
  */
-export async function executeBatch(name: string, requests: BatchRequest<unknown>[], method: BatchMethod<unknown>, logger: Logger): Promise<Map<string, BatchResult>> {
+export async function executeBatch({ name, method, checkData }: Batch, requests: BatchRequest<unknown>[], logger: Logger): Promise<Map<string, BatchResult>> {
   const unique = mergeByKey(requests);
   const results = new Map<string, BatchResult>();
   let failure = new Error(`${name} returned no response for this request's key`);
@@ -29,6 +30,7 @@ export async function executeBatch(name: string, requests: BatchRequest<unknown>
         logger.error(`${name} returned a key twice: ${response.key}`);
       } else {
         const { key, data, error } = response;
+        if (!error) checkData?.(data);
         results.set(key, error ? { error: toError(error) } : { data });
       }
     }
