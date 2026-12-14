@@ -1,15 +1,22 @@
+import type { Type } from '@nestjs/common';
 import { CLASS_TYPE_METADATA, type GqlTypeReference, type ReturnTypeFunc } from '@nestjs/graphql';
 
-const RETURN_TYPE = 'nestjs-scaleql:return-type';
+const QUERY_TYPES = 'nestjs-scaleql:query-types';
 
-/** Remembers on the method of a batch query what it returns, for relations. */
-export function setReturnType(method: object, returnType: ReturnTypeFunc): void {
-  Reflect.defineMetadata(RETURN_TYPE, returnType, method);
+/** The types of a batch query, as its decorator got them. */
+export interface QueryTypes {
+  returnType: ReturnTypeFunc;
+  argsType: () => Type;
+}
+
+/** Remembers the types on the method, for relations. */
+export function setQueryTypes(method: object, types: QueryTypes): void {
+  Reflect.defineMetadata(QUERY_TYPES, types, method);
 }
 
 /** Returns undefined when the method is not a batch query. */
-export function getReturnType(method: unknown): ReturnTypeFunc | undefined {
-  return typeof method === 'function' ? Reflect.getMetadata(RETURN_TYPE, method) : undefined;
+export function getQueryTypes(method: unknown): QueryTypes | undefined {
+  return typeof method === 'function' ? Reflect.getMetadata(QUERY_TYPES, method) : undefined;
 }
 
 /**

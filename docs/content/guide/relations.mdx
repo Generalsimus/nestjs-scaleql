@@ -9,7 +9,7 @@ description: Fill fields like author.books with one batch query instead of one d
 
 ## 1. Write the query
 
-A relation calls a normal batch query. It needs an argument that is a **list**:
+A relation calls a normal batch query. One of its arguments gets the value of the model, here `authorIds`:
 
 ```ts file=relations.ts#query {10}
 ```
@@ -22,6 +22,8 @@ The [`key`](/guide/keys) has no user in it, because every user sees the same boo
 ```
 
 Read it like this: *call `getAuthorBooks` of `BooksResolver`, with `authorIds` = `[id]`*.
+
+If the argument is a single value, like `authorId`, the query gets `id` instead of `[id]`.
 
 You don't need `@Field()`. The type of the field comes from the query. If you misspell an argument, a field or a method, TypeScript reports it.
 
@@ -37,6 +39,29 @@ You don't need `@Field()`. The type of the field comes from the query. If you mi
 ```
 
 For 50 authors, `getAuthorBooks` runs **once** and receives 50 requests. Caching and user safety work as in every batch query.
+
+## Arguments
+
+Clients can give the field all other arguments of the query. If the query has a `limit`, the field has it too:
+
+```ts file=relation-args.ts#args {6-7}
+```
+
+```graphql
+{
+  getAuthors {
+    name
+    books(limit: 3) { title }
+  }
+}
+```
+
+`authorIds` is not an argument of the field, because the author gives it. Default values and your `ValidationPipe` work as in the query.
+
+If the query has its own `key`, put every argument in it that changes the result:
+
+```ts file=relation-args.ts#query {2}
+```
 
 ## A single value
 
@@ -65,21 +90,39 @@ import type { Author } from './author.model.js';
 
 Otherwise the app can stop at startup with *"Cannot access 'Author' before initialization"*.
 
+## Models that extend a model
+
+A class that extends a model has its relations too. Here, `Novelist` also has `books`:
+
+```ts file=relation-args.ts#subclass
+```
+
+To change one, write another `@Relation()` for the same field in the subclass.
+
 ## Protect a relation
 
-By default, NestJS runs guards for queries and mutations, but not for the fields of a model. So if `getAuthors` is public and `getAuthorBooks` needs a login, a guest can still read `author.books`.
+A relation has the access rules of its query. Which of them run depends on how you wrote them:
+
+| Rules of the query | Run for the relation |
+| --- | --- |
+| `@UseGuards()` on the method or its class | always |
+| A global guard, with decorators like `@Public()` or `@Roles('admin')` | only with the setting below |
+
+By default, NestJS runs global guards for queries and mutations, but not for the fields of a model. So if `getAuthors` is public and `getAuthorBooks` needs a login, a guest can still read `author.books`.
 
 To close this gap, let your global guard run for fields too:
 
 ```ts file=relation-guards.ts#module {5}
 ```
 
-Then allow `null`, so that a guest loses only the books and not the whole author:
+The guard then finds the same decorators on the field as on the query. With `@Roles('admin')` on `getAuthorBooks`, only admins can read `author.books`.
+
+Also allow `null`, so that a guest loses only the books and not the whole author:
 
 ```ts file=relation-guards.ts#field {2}
 ```
 
-This example has a global guard that asks for a login everywhere, except for methods marked `@Public()`. Only `getAuthors` has that mark:
+In this example, a global guard asks for a login everywhere, except for methods marked `@Public()`. Only `getAuthors` has that mark:
 
 | A guest asks for | Result |
 | --- | --- |
@@ -89,11 +132,13 @@ This example has a global guard that asks for a login everywhere, except for met
 
 Your guard runs once for every author, so keep it fast.
 
-<Callout kind="danger" title="Roles of the query are not checked">
+<Callout kind="danger" title="Global guards don't see the value of the model">
 
-Only global guards run for a relation, and they don't see the decorators of its query. If `getAuthorBooks` has `@UseGuards()` or `@Roles('admin')`, `author.books` ignores them. Check the role [inside the method](/guide/users#2-use-the-user-in-your-method), with the `user` of each request. For that, leave `key` out or put the role in it. Otherwise `user` is `null`.
+For `author.books(limit: 3)`, a global guard sees only `limit`, not `authorIds`. If your guard checks an argument like `authorIds`, put it on the query with `@UseGuards()`. There it sees all arguments.
 
 </Callout>
+
+Interceptors and exception filters of the query don't run for a relation.
 
 ## Deep queries take longer
 

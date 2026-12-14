@@ -313,7 +313,9 @@ export class Author {
 
 When a client loads 50 authors with their books, `getAuthorBooks` runs once, not 50 times. TypeScript reports a misspelled name.
 
-> **Careful:** by default, NestJS runs no guards for relations. If the books are private, [protect the relation](https://generalsimus.github.io/nestjs-scaleql/guide/relations#protect-a-relation).
+Clients can give the field the other arguments of the query. If `getAuthorBooks` has a `limit`, then `books(limit: 3)` works too. Models that extend `Author` also have `books`.
+
+> **Careful:** `@UseGuards()` of the query runs for its relations too, but by default NestJS runs no global guards for them. If the books are private, [protect the relation](https://generalsimus.github.io/nestjs-scaleql/guide/relations#protect-a-relation).
 
 → [Relations guide](https://generalsimus.github.io/nestjs-scaleql/guide/relations)
 
@@ -352,7 +354,7 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 
 Takes `maxWaitMs`, `maxBatchWeight`, `weight` and `key` from above, and all options of `@Mutation()`. Without a `key`, every mutation runs.
 
-### `@Relation(resolver, listArg, parentField, query, options?)`
+### `@Relation(resolver, arg, parentField, query, options?)`
 
 | Option     | Default       | Description                        |
 | ---------- | ------------- | ---------------------------------- |

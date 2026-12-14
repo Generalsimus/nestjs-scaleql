@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ApolloDriver, type ApolloDriverConfig } from '@nestjs/apollo';
-import type { INestApplication, Type } from '@nestjs/common';
+import type { INestApplication, Provider } from '@nestjs/common';
 import { ArgsType, Field, GraphQLModule, Int, Query, Resolver } from '@nestjs/graphql';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -52,12 +52,13 @@ afterEach(async () => {
 });
 
 /** Starts a server with these resolvers. It is closed after the test. */
-export async function startApp(providers: Type[], options: Partial<BatchModuleOptions> = {}) {
+export async function startApp(providers: Provider[], options: Partial<BatchModuleOptions> = {}, graphql: Partial<ApolloDriverConfig> = {}) {
   const moduleRef = await Test.createTestingModule({
     imports: [
       GraphQLModule.forRoot<ApolloDriverConfig>({
         driver: ApolloDriver,
         autoSchemaFile: true,
+        ...graphql,
       }),
       BatchModule.forRoot({
         redis: storage,

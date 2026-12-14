@@ -63,6 +63,10 @@ They contain something that isn't data, like a function or an open stream. Uploa
 
 Two models import each other. Use `import type` for the model, as shown in [Relations](/guide/relations#models-that-import-each-other).
 
+### "'…' defined in resolvers, but not in schema"
+
+A model with a relation, or one that extends it, is loaded but nothing in the schema returns it. Use it in a query, remove it, or add it to `buildSchemaOptions: { orphanedTypes: [Author] }` of `GraphQLModule`.
+
 ## Surprising results
 
 ### Servers don't share their batches or cache
@@ -91,7 +95,7 @@ Either the `key` or `itemCache.key` doesn't use the user, so the answer is [for 
 
 ### Guests can read private data through a relation
 
-By default, NestJS runs no guards for relations. [Turn them on](/guide/relations#protect-a-relation).
+By default, NestJS runs no global guards for relations. [Turn them on](/guide/relations#protect-a-relation).
 
 ### My tests influence each other
 

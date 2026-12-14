@@ -1,69 +1,89 @@
 import { Inject, type Type } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
-import { Context, Parent, ResolveField, type ResolveFieldOptions, Resolver } from '@nestjs/graphql';
-import { getReturnType, toItemType } from '../return-type.js';
+import { ExternalContextCreator, ModuleRef } from '@nestjs/core';
+import { Args, Context, Info, PARAM_ARGS_METADATA, Parent, ResolveField, Resolver } from '@nestjs/graphql';
+import { getQueryTypes, type QueryTypes, toItemType } from '../query-types.js';
+import { copyAccessRules, hasOwnGuards } from './access-rules.js';
+import { toFieldArgs } from './field-args.js';
+import { GqlParamsFactory, PARAMTYPES_METADATA } from './nest-internals.js';
+import { nameOf, type Relation } from './relation.js';
 
-/** A field of a model that is filled by a batch query. */
-export interface RelationDefinition {
-  model: Type;
-  field: string;
-  /** Returns the resolver class. Called late, so files can import each other. */
-  resolver: () => Type;
-  /** Name of the method with `@BatchQuery()`. */
-  query: string;
-  listArg: string;
-  parentField: string;
-  /** The first item found instead of the whole list. */
-  one: boolean;
-  options: ResolveFieldOptions;
-}
-
-type Queries = Record<string, (args: object, graphqlContext: unknown) => Promise<unknown[] | null>>;
-
-/** The resolvers of all relations. BatchModule adds them to the app. */
-export const relationResolvers: Type[] = [];
+/** Calls the query, with what GraphQL gives every resolver. */
+type CallQuery = (parent: unknown, args: object, graphqlContext: unknown, info: unknown) => Promise<unknown[] | null>;
 
 /**
- * Creates a resolver for the field. It calls the batch query like a client
- * would, so batching, caching and the separation of users work the same.
+ * Creates a resolver for the field of a model. It calls the batch query like a
+ * client would, so validation, batching, caching and the separation of users work
+ * the same.
  */
-export function addRelation(relation: RelationDefinition): void {
-  const { model, field, listArg, parentField, query, one } = relation;
+export function createRelationResolver(relation: Relation, model: Type): Type {
+  const { field, arg, parentField, one, options } = relation;
+  const query = findQuery(relation);
+  const fieldArgs = toFieldArgs(relation, query.types.argsType());
 
   class RelationResolver {
-    constructor(private readonly moduleRef: ModuleRef) {}
+    private callQuery?: CallQuery;
 
-    async resolve(parent: Record<string, unknown>, graphqlContext: unknown): Promise<unknown> {
+    constructor(
+      private readonly moduleRef: ModuleRef,
+      private readonly contextCreator: ExternalContextCreator,
+    ) {}
+
+    async resolve(parent: Record<string, unknown>, args: object | undefined, graphqlContext: unknown, info: unknown): Promise<unknown> {
       const value = parent[parentField];
-      const elements = Array.isArray(value) ? value : [value];
-      let items: unknown[] | null = [];
-      if (value != null && elements.length > 0) {
-        const resolver = this.moduleRef.get<Queries>(relation.resolver(), {
-          strict: false,
-        });
-        items = await resolver[query]({ [listArg]: elements }, graphqlContext);
-      }
+      // Nothing to look for.
+      if (value == null || (Array.isArray(value) && value.length === 0)) return one ? null : [];
+
+      this.callQuery ??= this.createCall();
+      // The value comes last, so a client can never replace it.
+      const queryArgs = { ...args, [arg]: fieldArgs.takesList && !Array.isArray(value) ? [value] : value };
+      const items = await this.callQuery(parent, queryArgs, graphqlContext, info);
       return one ? (items?.[0] ?? null) : items;
+    }
+
+    /** With the pipes of the query and its own guards. Global guards run for the field. */
+    private createCall(): CallQuery {
+      const resolver = this.moduleRef.get<object>(query.resolver, { strict: false });
+      return this.contextCreator.create(
+        resolver,
+        query.method,
+        relation.query,
+        PARAM_ARGS_METADATA,
+        new GqlParamsFactory(),
+        undefined,
+        undefined,
+        { guards: hasOwnGuards(query), interceptors: false, filters: false },
+        'graphql',
+      );
     }
   }
 
   const { prototype } = RelationResolver;
   Inject(ModuleRef)(RelationResolver, undefined, 0);
+  Inject(ExternalContextCreator)(RelationResolver, undefined, 1);
   Parent()(prototype, 'resolve', 0);
-  Context()(prototype, 'resolve', 1);
-  ResolveField(field, () => toFieldType(relation), relation.options)(prototype, 'resolve', Object.getOwnPropertyDescriptor(prototype, 'resolve')!);
+  if (fieldArgs.type) Args({ type: () => fieldArgs.type! })(prototype, 'resolve', 1);
+  Context()(prototype, 'resolve', 2);
+  Info()(prototype, 'resolve', 3);
+  // No classes: pipes check all args together when the query is called.
+  Reflect.defineMetadata(PARAMTYPES_METADATA, [Object, Object, Object, Object], prototype, 'resolve');
+  ResolveField(field, () => toFieldType(relation, query.types), options)(prototype, 'resolve', Object.getOwnPropertyDescriptor(prototype, 'resolve')!);
   Resolver(() => model)(RelationResolver);
-  relationResolvers.push(RelationResolver);
+  copyAccessRules(query, { resolver: RelationResolver, method: prototype.resolve });
+  return RelationResolver;
+}
+
+function findQuery(relation: Relation): { resolver: Type; method: (...args: unknown[]) => unknown; types: QueryTypes } {
+  const resolver = relation.resolver();
+  const method = resolver?.prototype[relation.query];
+  const types = getQueryTypes(method);
+  if (!types) {
+    throw new Error(`${nameOf(relation)}: ${resolver?.name} has no method ${relation.query} with @BatchQuery()`);
+  }
+  return { resolver, method, types };
 }
 
 /** The field has the type that the query returns. */
-function toFieldType({ model, field, resolver, query, one }: RelationDefinition) {
-  const target = resolver();
-  const name = `@Relation() ${model.name}.${field}`;
-  const returnType = getReturnType(target?.prototype[query]);
-  if (!returnType) {
-    throw new Error(`${name}: ${target?.name} has no method ${query} with @BatchQuery()`);
-  }
-  const itemType = toItemType(returnType, name);
-  return one ? itemType : [itemType];
+function toFieldType(relation: Relation, { returnType }: QueryTypes) {
+  const itemType = toItemType(returnType, nameOf(relation));
+  return relation.one ? itemType : [itemType];
 }

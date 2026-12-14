@@ -6,7 +6,7 @@ description: All parameters and options of the @Relation() decorator, which adds
 # @Relation()
 
 ```ts
-@Relation(resolver, listArg, parentField, query, options?)
+@Relation(resolver, arg, parentField, query, options?)
 ```
 
 Adds a field to a model and fills it with a batch query. Replaces `@Field()`.
@@ -19,11 +19,13 @@ Adds a field to a model and fills it with a batch query. Replaces `@Field()`.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `resolver` | `() => Type` | The class that has the query |
-| `listArg` | `string` | The argument of the query that gets the value. Must be a list |
+| `arg` | `string` | The argument of the query that gets the value. If it is a list, a single value is put in one |
 | `parentField` | `string` | The field of this model that has the value. It doesn't need `@Field()` |
 | `query` | `string` | The name of the method with `@BatchQuery()`. It must return a list |
 
-The value of `parentField` can be a list, for example `tagIds`. Then the whole list is passed on. If it is `null`, the query does not run.
+The value of `parentField` can be a list, for example `tagIds`. Then the whole list is passed on. If it is `null` or an empty list, the query does not run.
+
+The field has all other arguments of the query. Models that extend this one have the field too.
 
 ## Options
 
@@ -34,8 +36,8 @@ The value of `parentField` can be a list, for example `tagIds`. Then the whole l
 
 It takes the other NestJS field options too, like `name`, `description` and `deprecationReason`.
 
-<Callout kind="danger" title="Guards of the query don't run">
+<Callout kind="danger" title="Global guards need a setting">
 
-By default, everyone who can read the model can read the relation. See [Protect a relation](/guide/relations#protect-a-relation).
+`@UseGuards()` of the query always runs. Global guards run only with `fieldResolverEnhancers: ['guards']`. See [Protect a relation](/guide/relations#protect-a-relation).
 
 </Callout>

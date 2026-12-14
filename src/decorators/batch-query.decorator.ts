@@ -3,7 +3,7 @@ import { type GqlTypeReference, Query, type QueryOptions, type ReturnTypeFunc, t
 import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchErrorTtlFunction, BatchOptions, BatchTtlFunction } from '../batch.types.js';
 import { type BatchDefinition, toBatchName } from '../batching/batch-definition.js';
-import { checkData, setReturnType, toItemType } from '../return-type.js';
+import { checkData, setQueryTypes, toItemType } from '../query-types.js';
 import { batchMethod, type BatchMethodDecorator, type RequestHandler } from './batch-method.js';
 import { type BatchItemCacheOptions, toItemCacheDefinition } from './item-cache.options.js';
 import { registerOperation } from './register-operation.js';
@@ -85,7 +85,7 @@ export function BatchQuery<TArgs>(returnType: ReturnTypeFunc, argsType: () => Ty
       descriptor,
     );
 
-    setReturnType(findMany, returnType);
+    setQueryTypes(findMany, { returnType, argsType });
 
     if (!findOne) return;
     if (findOne === (queryOptions.name ?? propertyKey)) {

@@ -8,7 +8,7 @@ import { RequestService } from './batching/request.service.js';
 import { CacheCleaner } from './caching/cache-cleaner.service.js';
 import { ItemCacheService } from './caching/item-cache.service.js';
 import { checkModuleOptions } from './check-module-options.js';
-import { relationResolvers } from './relations/relation-resolver.js';
+import { getRelationResolvers } from './relations/relation-registry.js';
 import { storageProviders } from './storage/storage-providers.js';
 import { loadOpenTelemetry } from './tracing/load-open-telemetry.js';
 import { readPackageVersion } from './tracing/package-version.js';
@@ -65,7 +65,7 @@ function createModule({ imports = [], inject, useFactory }: BatchModuleAsyncOpti
         ItemCacheService,
         RequestUserService,
         RequestService,
-        ...relationResolvers,
+        ...getRelationResolvers(),
       ];
     },
     exports: [RequestService],
