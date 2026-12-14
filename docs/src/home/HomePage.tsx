@@ -117,7 +117,7 @@ function Fit() {
           <Icon name="cross" /> a few extra milliseconds are too much
         </li>
         <li>
-          <Icon name="cross" /> you can’t run Redis
+          <Icon name="cross" /> you have several servers but can’t run Redis
         </li>
       </ul>
       <Link to="/guide/quick-start" className={styles.button}>

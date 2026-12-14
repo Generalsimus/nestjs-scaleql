@@ -34,7 +34,7 @@ A cluster also needs `+cluster`.
 | Limit | What it means for you |
 | --- | --- |
 | A crash loses the running batch | Its clients get an error after `timeoutMs`, 30 seconds by default. Nothing is tried again. |
-| Redis is required | Batched queries and mutations fail while it is down. A server that starts before Redis waits for it. |
+| Redis is required | Batched queries and mutations fail while it is down. A server that starts before Redis waits for it. Only an app on one server can [run without it](/guide/memory). |
 | Overlapping lists load twice | `[1, 2]` and `[2, 3]` in one batch both contain `2`. Remove duplicates in your method. |
 | One queue for each method | All requests of one method go through one Redis server, also in a cluster. In our test on one PC, a single Redis took more than 100,000 small requests per second. |
 

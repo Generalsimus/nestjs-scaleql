@@ -19,6 +19,10 @@ The method took longer than `timeoutMs`, or the server that ran the batch crashe
 
 The connection to Redis was lost while the request was on its way. The package connects again by itself. Here too, a mutation **may still have run**.
 
+### "`redis` is missing"
+
+You didn't pass `redis`, or the value was empty. If the app runs on one server and should use its own memory, [set it to `false`](/guide/memory).
+
 ### "OOM command not allowed"
 
 Redis is full. Give it more memory, or use shorter cache times.
@@ -47,7 +51,7 @@ An argument or the user contains an object that hides its value, such as a `URL`
 
 You passed a copy of the function, or the query has no cache. Export one function and use it in both places.
 
-### "the arguments or the user can't be stored in Redis"
+### "the arguments or the user can't be stored"
 
 They contain something that isn't data, like a function or an open stream. Uploaded files don't work in a batched mutation.
 
@@ -56,6 +60,10 @@ They contain something that isn't data, like a function or an open stream. Uploa
 Two models import each other. Use `import type` for the model, as shown in [Relations](/guide/relations#models-that-import-each-other).
 
 ## Surprising results
+
+### Servers don't share their batches or cache
+
+With `redis: false`, every server and every process has its own. [Use Redis](/guide/memory#when-you-need-redis) to share them. With Redis, all servers also need the same `prefix`.
 
 ### My app doesn't stop since I added OpenTelemetry
 

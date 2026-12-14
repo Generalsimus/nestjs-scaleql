@@ -8,11 +8,13 @@ description: All options of BatchModule.forRoot() and forRootAsync() in nestjs-s
 ```ts file=users.ts#module
 ```
 
-`BatchModule.forRoot(options)` connects to Redis. It is global, so import it once in your root module.
+`BatchModule.forRoot(options)` sets up batching and the cache. It is global, so import it once in your root module.
 
 ## Options
 
 ### `redis`
+
+- **Type:** `BatchRedisOptions | false`
 
 Required. All [ioredis options](https://redis.github.io/ioredis/index.html#RedisOptions), plus `url`:
 
@@ -31,6 +33,8 @@ redis: { url: 'rediss://my-cluster.example.com:6379', cluster: true }
 
 With `cluster`, only the settings for the address, login, TLS, `connectionName`, `keepAlive`, `family` and the timeouts are used.
 
+With `false`, everything stays in the memory of the server. Use it only for an app on one server. See [Run without Redis](/guide/memory).
+
 ### `user`
 
 - **Type:** `(graphqlContext) => BatchUser | null | undefined`
@@ -42,7 +46,7 @@ Returns the user who sent the request, or nothing for a guest. It runs after you
 - **Type:** `string`
 - **Default:** `'nestjs-scaleql'`
 
-The start of every Redis key. Apps that share a Redis need different ones.
+The start of every Redis key. Apps that share a Redis need different ones. Not used with `redis: false`.
 
 ### `timeoutMs`
 

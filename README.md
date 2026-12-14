@@ -45,7 +45,7 @@ Use it when you have several servers and many people read the same data. For one
 | ------------------------ | --------------------- | ------------------------- |
 | Groups the loads of      | normally one request  | all users and servers     |
 | Keeps results            | in memory, per loader | in Redis, for all servers |
-| Needs Redis              | no                    | yes                       |
+| Needs Redis              | no                    | for more than one server  |
 | Extra wait for a request | almost none           | 20 ms by default          |
 
 ## Install
@@ -58,7 +58,7 @@ You need:
 
 - NestJS 12 with [GraphQL set up](https://docs.nestjs.com/graphql/quick-start) (`@nestjs/graphql` 14)
 - Node.js 20 or newer
-- Redis 5 or newer, or Valkey. A cluster works too.
+- Redis 5 or newer, or Valkey. A cluster works too. An app on one server can [run without Redis](https://generalsimus.github.io/nestjs-scaleql/guide/memory).
 
 The package is an ES module and has its own TypeScript types.
 
@@ -325,7 +325,7 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 
 | Option       | Default            | Description                                                                                                                   |
 | ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `redis`      | required           | `{ url }` or any [ioredis option](https://redis.github.io/ioredis/index.html#RedisOptions). Add `cluster: true` for a cluster |
+| `redis`      | required           | `{ url }` or any [ioredis option](https://redis.github.io/ioredis/index.html#RedisOptions). Add `cluster: true` for a cluster. `false` uses the memory of one server |
 | `user`       | no users           | `(graphqlContext) => user`. Runs after your guards                                                                            |
 | `prefix`     | `'nestjs-scaleql'` | Start of every Redis key. Apps that share a Redis need different ones                                                         |
 | `timeoutMs`  | `30000`            | How long a request waits for its result                                                                                       |
@@ -372,7 +372,7 @@ await clearCacheMany(bookKey, [[1], [2], [3]]);
 
 ## Good to know
 
-- **Redis is required.** Batched queries and mutations fail while it is down, and work again when it is back.
+- **Redis has to be up.** Batched queries and mutations fail while it is down, and work again when it is back. With `redis: false` there is no Redis, but servers then share nothing.
 - **If a server crashes** while it runs a batch, those clients get an error after `timeoutMs`. Nothing runs a second time.
 - **After a timeout, a mutation may still have run.** Check before you send it again.
 - **Call `app.enableShutdownHooks()`**, so a server that is stopped finishes its batches first.
@@ -386,7 +386,8 @@ Questions and bugs are welcome in the [issues](https://github.com/Generalsimus/n
 
 ```sh
 npm ci
-npm test   # needs Redis on localhost:6379, or REDIS_URL
+npm test              # needs Redis on localhost:6379, or REDIS_URL
+npm run test:memory   # needs no Redis
 
 ./test/support/start-cluster.sh   # needs Docker
 npm run test:cluster

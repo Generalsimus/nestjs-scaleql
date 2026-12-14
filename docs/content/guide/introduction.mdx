@@ -41,11 +41,11 @@ With `@BatchQuery()`, requests wait in Redis for a few milliseconds. Then your m
 | Nested GraphQL queries with many small loads | Yes |
 | One server with little traffic | No, DataLoader and a simple cache are enough |
 | Every request must be as fast as possible | Be careful, an uncached request waits for its batch |
-| You can't run Redis | No |
+| You can't run Redis | Only on one server, [without Redis](/guide/memory) |
 
 ## What it costs
 
 - **A short wait.** An uncached request waits up to `maxWaitMs` (20 ms by default) for others to join. An answer from the cache does not wait.
-- **Redis has to be up.** Without it, batched queries and mutations fail.
+- **Redis has to be up.** While it is down, batched queries and mutations fail. An app on one server can [run without it](/guide/memory).
 
 Next: [build your first batch query](/guide/quick-start). Before you go live, read [Going to production](/guide/production).

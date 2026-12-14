@@ -29,6 +29,7 @@ export const navigation: { title: string; links: NavLinkItem[] }[] = [
     title: 'Running it',
     links: [
       { text: 'Going to production', path: '/guide/production' },
+      { text: 'Run without Redis', path: '/guide/memory' },
       { text: 'Tracing', path: '/guide/tracing' },
       { text: 'Troubleshooting', path: '/guide/troubleshooting' },
     ],

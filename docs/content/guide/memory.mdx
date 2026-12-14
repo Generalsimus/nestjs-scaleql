@@ -1,0 +1,53 @@
+---
+title: Batch NestJS GraphQL queries without Redis
+description: Run nestjs-scaleql in the memory of one server with redis set to false. See what works the same, what is not shared, and when you need Redis.
+---
+
+# Run without Redis
+
+If your app runs on **one server**, it doesn't need Redis. Set `redis` to `false`:
+
+```ts {2}
+BatchModule.forRoot({
+  redis: false,
+  user: ({ req }) => req.user,
+});
+```
+
+Batches and the cache are then kept in the memory of the server. It is also handy on your own computer and in tests.
+
+## What changes
+
+Your queries, mutations, relations and cache work the same, with the same options. Only this is different:
+
+| | With Redis | `redis: false` |
+| --- | --- | --- |
+| Batches and cache | shared by all servers | each server has its own |
+| After a restart | the cache is still there | the cache is empty |
+| Size of the cache | as much as Redis has | about 50 MB |
+| Trips through the network | a few for each batch | none |
+
+When the 50 MB are full, the answers that were not used for the longest time are removed first.
+
+## When you need Redis
+
+Use Redis as soon as the app runs more than once. That includes **several processes on one computer**, such as a cluster in PM2, and several containers.
+
+Without it, each of them runs its own batches. And `clearCache()` clears the cache of only one, so **the others keep the old data** until its time is up.
+
+To change later, put your Redis address in `redis`. Nothing else in your code changes.
+
+## Choose it by environment
+
+This uses memory during development and Redis everywhere else:
+
+```ts
+BatchModule.forRoot({
+  redis: process.env.NODE_ENV !== 'development' && {
+    url: process.env.REDIS_URL,
+  },
+  user: ({ req }) => req.user,
+});
+```
+
+Only `false` turns Redis off. If you forget `redis`, or its `url` is empty, the app doesn't start. So a missing setting never becomes several servers that share nothing.

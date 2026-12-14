@@ -11,7 +11,7 @@ You need a NestJS 12 app with [GraphQL set up](https://docs.nestjs.com/graphql/q
 
 ## 1. Start Redis
 
-Skip this if you already have one.
+Skip this if you already have one. To try the package without Redis, write `redis: false` in step 3. See [Run without Redis](/guide/memory).
 
 ```sh
 docker run -d --name redis -p 6379:6379 redis:8-alpine
