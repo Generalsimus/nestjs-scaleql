@@ -212,7 +212,7 @@ describe('several servers', () => {
   it('does not wait long for a slow cache', async () => {
     @Resolver()
     class CachedResolver {
-      @BatchQuery(() => String, () => ModeArgs, { ttlMs: 1_000 })
+      @BatchQuery(() => String, () => ModeArgs, { cacheTtlMs: 1_000 })
       cached(requests: BatchRequest<ModeArgs>[]) {
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
       }

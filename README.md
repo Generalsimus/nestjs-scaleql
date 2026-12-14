@@ -160,7 +160,7 @@ Nothing is cached until you ask for it. A query can use one of two ways.
 **Cache whole answers**, for searches and filters. Add one option to the query:
 
 ```ts
-@BatchQuery(() => Book, () => BooksArgs, { ttlMs: 10_000 }) // 10 seconds
+@BatchQuery(() => Book, () => BooksArgs, { cacheTtlMs: 10_000 }) // 10 seconds
 ```
 
 **Cache every item on its own**, for loading by ids. If book 1 is cached and a client asks for books 1 and 2, your method only gets `ids: [2]`:
@@ -329,7 +329,7 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 | `user`       | no users           | `(graphqlContext) => user`. Runs after your guards                                                                            |
 | `prefix`     | `'nestjs-scaleql'` | Start of every Redis key. Apps that share a Redis need different ones                                                         |
 | `timeoutMs`  | `30000`            | How long a request waits for its result                                                                                       |
-| `errorTtlMs` | `0`                | How long to keep errors that a query with `ttlMs` returns. A number or `(error) => number`                                    |
+| `errorTtlMs` | `0`                | How long to keep errors that a query with `cacheTtlMs` returns. A number or `(error) => number`                               |
 
 ### `@BatchQuery(itemType, argsType, options?)`
 
@@ -342,7 +342,7 @@ Returns a list of `itemType`. Takes all options of `@Query()` too.
 | `weight`         | `1` for each request     | `(args) => number`. How much a request counts, for example `ids.length`                |
 | `key`            | hash of args and user    | `(args, user) => string`. Requests with the same key share one answer                  |
 | `findOne`        | none                     | Adds a query with this name, such as `'getBook'`. It returns the first item, or `null` |
-| `ttlMs`          | `0`                      | How long to cache the whole answer. A number or `(args, key) => number`                |
+| `cacheTtlMs`     | `0`                      | How long to cache the whole answer. A number or `(args, key) => number`                |
 | `errorTtlMs`     | the one of `BatchModule` | How long to cache a returned error. Thrown errors are never cached                     |
 | `itemCache`      | none                     | `{ listArg, matchBy, key?, ttlMs }`. See [Caching](#caching)                           |
 

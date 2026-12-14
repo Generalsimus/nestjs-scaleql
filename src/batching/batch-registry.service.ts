@@ -54,8 +54,8 @@ export class BatchRegistry implements OnModuleInit {
       MAX_TIMER_MS,
     );
 
-    const { key, ttlMs, itemCache } = definition;
+    const { key, cacheTtlMs, itemCache } = definition;
     if (itemCache?.key) this.cleaner.add(itemCache.key, itemNamespace(name));
-    if (key && ttlMs) this.cleaner.add(key, responseNamespace(name));
+    if (key && cacheTtlMs) this.cleaner.add(key, responseNamespace(name));
   }
 }

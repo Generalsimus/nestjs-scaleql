@@ -36,8 +36,8 @@ export class RequestService {
     }
 
     const key = toKey(batch, args, user);
-    const cacheTtlMs = batch.ttlMs?.(args, key) ?? 0;
-    assertWholeNumber(`${name}: ttlMs`, cacheTtlMs, 0);
+    const cacheTtlMs = batch.cacheTtlMs?.(args, key) ?? 0;
+    assertWholeNumber(`${name}: cacheTtlMs`, cacheTtlMs, 0);
     return this.batches.run(batch, { key, args, user, cacheTtlMs });
   }
 }

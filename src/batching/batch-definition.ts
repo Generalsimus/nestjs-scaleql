@@ -17,7 +17,7 @@ export interface BatchDefinition {
   /** Adds the user to the developer's key too. */
   alwaysPerUser: boolean;
   /** Not set when responses are not cached. */
-  ttlMs?(args: unknown, key: string): number;
+  cacheTtlMs?(args: unknown, key: string): number;
   /** Not set when the default of the module counts. */
   errorTtlMs?: BatchErrorTtlFunction;
   itemCache?: ItemCacheDefinition;

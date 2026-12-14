@@ -59,7 +59,7 @@ describe('starting an app', () => {
         @BatchQuery(() => String, () => IdsArgs, {
           name: `find${entity}`,
           key: ({ ids }) => ids.join(),
-          ttlMs: 5_000,
+          cacheTtlMs: 5_000,
         })
         findAll(requests: BatchRequest<IdsArgs>[]) {
           return requests.map(({ key }) => ({ key, data: [entity] }));

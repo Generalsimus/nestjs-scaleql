@@ -41,7 +41,7 @@ export interface BatchModuleOptions {
   /**
    * Milliseconds to keep an error that a query returned as `{ key, error }`, so
    * the same request doesn't reach the database again. Counts for every query
-   * that caches responses with `ttlMs`, unless it has its own `errorTtlMs`.
+   * that caches responses with `cacheTtlMs`, unless it has its own `errorTtlMs`.
    * Errors that a method throws are never cached. Default: 0, no cache.
    */
   errorTtlMs?: number | BatchErrorTtlFunction;

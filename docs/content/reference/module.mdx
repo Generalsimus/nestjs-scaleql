@@ -56,7 +56,7 @@ How many milliseconds a request waits for its result, after `maxWaitMs`, before 
 - **Type:** `number | (error) => number`
 - **Default:** `0`, no cache
 
-How many milliseconds to keep an error that a query returns as `{ key, error }`. It counts for every query with `ttlMs` that has no `errorTtlMs` of its own. See [Cache errors](/guide/caching#cache-errors).
+How many milliseconds to keep an error that a query returns as `{ key, error }`. It counts for every query with `cacheTtlMs` that has no `errorTtlMs` of its own. See [Cache errors](/guide/caching#cache-errors).
 
 ## Options from another provider
 

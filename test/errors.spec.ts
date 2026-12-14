@@ -22,13 +22,13 @@ function createResolver() {
 
   @Resolver()
   class FailingResolver {
-    @BatchQuery(() => String, () => ModeArgs, { key: modeKey, ttlMs: 5_000 })
+    @BatchQuery(() => String, () => ModeArgs, { key: modeKey, cacheTtlMs: 5_000 })
     byDefault(requests: BatchRequest<ModeArgs>[]) {
       return fail(requests);
     }
 
     @BatchQuery(() => String, () => ModeArgs, {
-      ttlMs: ({ mode }) => (mode === 'live' ? 0 : 5_000),
+      cacheTtlMs: ({ mode }) => (mode === 'live' ? 0 : 5_000),
       errorTtlMs: 5_000,
     })
     always(requests: BatchRequest<ModeArgs>[]) {
@@ -36,7 +36,7 @@ function createResolver() {
     }
 
     @BatchQuery(() => String, () => ModeArgs, {
-      ttlMs: 5_000,
+      cacheTtlMs: 5_000,
       errorTtlMs: (error) => (error instanceof NotFoundException ? 300 : 0),
     })
     onlyMissing(requests: BatchRequest<ModeArgs>[]) {
@@ -44,7 +44,7 @@ function createResolver() {
     }
 
     @BatchQuery(() => String, () => ModeArgs, {
-      ttlMs: 5_000,
+      cacheTtlMs: 5_000,
       errorTtlMs: () => NaN,
     })
     wrongTime(requests: BatchRequest<ModeArgs>[]) {
@@ -133,9 +133,11 @@ describe('errorTtlMs', () => {
       }
       return SomeResolver;
     };
-    expect(decorate({ errorTtlMs: 5 })).toThrow('errorTtlMs needs ttlMs');
-    expect(decorate({ ttlMs: 5, errorTtlMs: 0.5 })).toThrow('SomeResolver.find: errorTtlMs must be a whole number');
-    expect(decorate({ ttlMs: -1 })).toThrow('ttlMs must be a whole number');
+    expect(decorate({ errorTtlMs: 5 })).toThrow('errorTtlMs needs cacheTtlMs');
+    expect(decorate({ cacheTtlMs: 5, errorTtlMs: 0.5 })).toThrow('SomeResolver.find: errorTtlMs must be a whole number');
+    expect(decorate({ cacheTtlMs: -1 })).toThrow('cacheTtlMs must be a whole number');
+    // The old name.
+    expect(decorate({ ttlMs: 5 })).toThrow('SomeResolver.find: ttlMs is now called cacheTtlMs');
   });
 });
 

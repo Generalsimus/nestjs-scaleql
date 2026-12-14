@@ -31,7 +31,7 @@ A batch often changes many items. `clearCacheMany` clears them all in one call. 
 
 ## Clear whole answers
 
-It works the same for queries with `ttlMs`. Here, every user has a cached list of their own orders, and the key is a function with a name:
+It works the same for queries with `cacheTtlMs`. Here, every user has a cached list of their own orders, and the key is a function with a name:
 
 ```ts file=caching.ts#request-key {1-2,7}
 ```

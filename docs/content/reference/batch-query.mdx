@@ -62,9 +62,9 @@ Adds a second query with this name. It takes the same arguments and returns the 
 
 ## Caching
 
-Use `ttlMs` or `itemCache`, not both.
+Use `cacheTtlMs` or `itemCache`, not both.
 
-### `ttlMs`
+### `cacheTtlMs`
 
 - **Type:** `number | (args, key) => number`
 - **Default:** `0`, no cache
@@ -76,7 +76,7 @@ Use `ttlMs` or `itemCache`, not both.
 - **Type:** `number | (error) => number`
 - **Default:** the [`errorTtlMs` of `BatchModule`](/reference/module#errorttlms)
 
-How many **milliseconds** to keep an error that the method returns as `{ key, error }`. Needs `ttlMs`. An error that the method throws is never cached. See [Cache errors](/guide/caching#cache-errors).
+How many **milliseconds** to keep an error that the method returns as `{ key, error }`. Needs `cacheTtlMs`. An error that the method throws is never cached. See [Cache errors](/guide/caching#cache-errors).
 
 ### `itemCache`
 

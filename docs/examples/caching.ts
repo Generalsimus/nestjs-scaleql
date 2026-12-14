@@ -29,7 +29,7 @@ declare function createOrders(
 export class SearchResolver {
   // #region response
   @BatchQuery(() => Book, () => SearchBooksArgs, {
-    ttlMs: 10_000, // 10 seconds
+    cacheTtlMs: 10_000, // 10 seconds
   })
   searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
     // ...
@@ -43,7 +43,7 @@ export class SearchTimeResolver {
   // #region ttl-function
   @BatchQuery(() => Book, () => SearchBooksArgs, {
     // Without a text, it lists the newest books. Keep those fresh.
-    ttlMs: ({ text }) => (text ? 60_000 : 0),
+    cacheTtlMs: ({ text }) => (text ? 60_000 : 0),
   })
   searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
     // ...
@@ -60,7 +60,7 @@ export const myOrdersKey = ({ product }: OrdersArgs, user: User | null) =>
 export class OrdersResolver {
   @BatchQuery(() => Order, () => OrdersArgs, {
     key: myOrdersKey,
-    ttlMs: 10_000,
+    cacheTtlMs: 10_000,
   })
   getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
     // ...
@@ -91,7 +91,7 @@ export class OrdersResolver {
 export class ErrorsResolver {
   // #region errors
   @BatchQuery(() => Book, () => BooksArgs, {
-    ttlMs: 60_000,
+    cacheTtlMs: 60_000,
     errorTtlMs: (error) => (error instanceof NotFoundException ? 5_000 : 0),
   })
   async getBooks(requests: BatchRequest<BooksArgs>[]) {

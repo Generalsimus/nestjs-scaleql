@@ -190,7 +190,7 @@ class ItemsResolver {
   @BatchQuery(() => String, () => BrokenArgs, {
     findOne: 'whoAmI',
     maxWaitMs: 50,
-    ttlMs: ({ mode }) => (mode === 'cache' ? 5_000 : 0),
+    cacheTtlMs: ({ mode }) => (mode === 'cache' ? 5_000 : 0),
   })
   whoAreWe(requests: BatchRequest<BrokenArgs, TestUser>[]) {
     batches.push(requests);
@@ -202,7 +202,7 @@ class ItemsResolver {
 
   @BatchQuery(() => Int, () => BrokenArgs, {
     key: modeKey,
-    ttlMs: 5_000,
+    cacheTtlMs: 5_000,
   })
   counter(requests: BatchRequest<BrokenArgs>[]) {
     batches.push(requests);
@@ -222,7 +222,7 @@ class ItemsResolver {
   @BatchQuery(() => String, () => BrokenArgs, {
     key: ({ mode }, user: TestUser | null) => `${user?.role === 'admin' ? 'admins' : user?.id}:${mode}`,
     maxWaitMs: 50,
-    ttlMs: 5_000,
+    cacheTtlMs: 5_000,
   })
   perRole(requests: BatchRequest<BrokenArgs, TestUser>[]) {
     batches.push(requests);
@@ -251,7 +251,7 @@ class ItemsResolver {
 
   @BatchQuery(() => Int, () => BrokenArgs, {
     key: ownModeKey,
-    ttlMs: 5_000,
+    cacheTtlMs: 5_000,
   })
   ownCounter(requests: BatchRequest<BrokenArgs, TestUser>[]) {
     batches.push(requests);
@@ -275,7 +275,7 @@ class ItemsResolver {
     }));
   }
 
-  @BatchQuery(() => String, () => BrokenArgs, { ttlMs: () => NaN })
+  @BatchQuery(() => String, () => BrokenArgs, { cacheTtlMs: () => NaN })
   badTtl(requests: BatchRequest<BrokenArgs>[]) {
     batches.push(requests);
     return requests.map(({ key }) => ({ key, data: [key] }));
@@ -285,7 +285,7 @@ class ItemsResolver {
     findOne: 'cachedOne',
     maxWaitMs: 10,
     key: modeKey,
-    ttlMs: (_args, key) => (key === 'mode:live' ? 0 : key.startsWith('mode:long') ? 5_000 : 500),
+    cacheTtlMs: (_args, key) => (key === 'mode:live' ? 0 : key.startsWith('mode:long') ? 5_000 : 500),
   })
   cached(requests: BatchRequest<BrokenArgs>[]): BatchResponse<Item[]>[] {
     batches.push(requests);
@@ -667,7 +667,7 @@ describe('batching through Redis', () => {
 
     const body = await send(app, '{ badTtl(mode: "a") }');
 
-    expect(body.errors[0].message).toContain('ttlMs must be a whole');
+    expect(body.errors[0].message).toContain('cacheTtlMs must be a whole');
     expect(batches).toHaveLength(0);
   });
 
@@ -1079,7 +1079,7 @@ describe('batching through Redis', () => {
         () => Item,
         () => OwnedItemsArgs,
         {
-          ttlMs: 1,
+          cacheTtlMs: 1,
           itemCache: { listArg: 'ids', matchBy: (item) => item.id, ttlMs: 1 },
         },
       );
@@ -1088,7 +1088,7 @@ describe('batching through Redis', () => {
         TwoCaches.prototype,
         'find',
         Object.getOwnPropertyDescriptor(TwoCaches.prototype, 'find')!,
-      )).toThrow('use either ttlMs or itemCache');
+      )).toThrow('use either cacheTtlMs or itemCache');
     });
   });
 

@@ -22,12 +22,12 @@ export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
      * is this old. A function can choose the time from the args or the key.
      * Default: 0, no cache.
      */
-    ttlMs?: number | BatchTtlFunction<TArgs>;
+    cacheTtlMs?: number | BatchTtlFunction<TArgs>;
 
     /**
      * Also keeps errors that the method returns as `{ key, error }`, for this
      * many milliseconds. A function can choose the time from the error. Needs
-     * `ttlMs`. Errors that the method throws are never cached. Default: the
+     * `cacheTtlMs`. Errors that the method throws are never cached. Default: the
      * `errorTtlMs` of BatchModule.
      */
     errorTtlMs?: number | BatchErrorTtlFunction;
@@ -47,16 +47,18 @@ export type BatchQueryOptions<TArgs = unknown, TItem = unknown> = QueryOptions &
  * @see https://generalsimus.github.io/nestjs-scaleql/reference/batch-query
  */
 export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>, argsType: () => Type<TArgs>, options: BatchQueryOptions<TArgs, TItem> = {}): BatchMethodDecorator<TArgs, readonly unknown[] | null> {
-  const { maxWaitMs, maxBatchWeight, weight, key, ttlMs, errorTtlMs, itemCache, findOne, ...queryOptions } = options;
+  const { maxWaitMs, maxBatchWeight, weight, key, cacheTtlMs, errorTtlMs, itemCache, findOne, ...queryOptions } = options;
 
   return (target, propertyKey, descriptor) => {
     const name = toBatchName(target, String(propertyKey));
+    // Without this, the cache would be off and nobody would notice.
+    if ('ttlMs' in options) throw new Error(`${name}: ttlMs is now called cacheTtlMs`);
     const findMany = batchMethod(target, propertyKey, descriptor, {
       maxWaitMs,
       maxBatchWeight,
       weight,
       key,
-      ...toCacheDefinition(name, { ttlMs, errorTtlMs, itemCache }),
+      ...toCacheDefinition(name, { cacheTtlMs, errorTtlMs, itemCache }),
     });
     registerOperation(
       Query(() => [itemType()], queryOptions),
@@ -84,15 +86,15 @@ export function BatchQuery<TArgs, TItem>(itemType: () => GqlTypeReference<TItem>
 }
 
 /** Checks what can be checked at startup. */
-function toCacheDefinition<TArgs, TItem>(name: string, { ttlMs = 0, errorTtlMs, itemCache }: Pick<BatchQueryOptions<TArgs, TItem>, 'ttlMs' | 'errorTtlMs' | 'itemCache'>): Pick<BatchDefinition, 'ttlMs' | 'errorTtlMs' | 'itemCache'> {
-  if (itemCache && ttlMs !== 0) {
-    throw new Error(`${name}: use either ttlMs or itemCache, not both`);
+function toCacheDefinition<TArgs, TItem>(name: string, { cacheTtlMs = 0, errorTtlMs, itemCache }: Pick<BatchQueryOptions<TArgs, TItem>, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'>): Pick<BatchDefinition, 'cacheTtlMs' | 'errorTtlMs' | 'itemCache'> {
+  if (itemCache && cacheTtlMs !== 0) {
+    throw new Error(`${name}: use either cacheTtlMs or itemCache, not both`);
   }
-  if (errorTtlMs !== undefined && ttlMs === 0) {
-    throw new Error(`${name}: errorTtlMs needs ttlMs`);
+  if (errorTtlMs !== undefined && cacheTtlMs === 0) {
+    throw new Error(`${name}: errorTtlMs needs cacheTtlMs`);
   }
   for (const [label, value] of Object.entries({
-    ttlMs,
+    cacheTtlMs,
     errorTtlMs,
     'itemCache.ttlMs': itemCache?.ttlMs,
   })) {
@@ -101,7 +103,7 @@ function toCacheDefinition<TArgs, TItem>(name: string, { ttlMs = 0, errorTtlMs, 
     }
   }
   return {
-    ttlMs: toFunction(ttlMs === 0 ? undefined : ttlMs),
+    cacheTtlMs: toFunction(cacheTtlMs === 0 ? undefined : cacheTtlMs),
     errorTtlMs: toFunction(errorTtlMs),
     itemCache: itemCache && toItemCacheDefinition(itemCache),
   };

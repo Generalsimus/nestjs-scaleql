@@ -32,7 +32,7 @@ class TracedResolver {
     key: ({ mode }) => mode,
     maxWaitMs: 100,
     maxBatchWeight: 200,
-    ttlMs: ({ mode }) => (mode === 'cached' ? 5_000 : 0),
+    cacheTtlMs: ({ mode }) => (mode === 'cached' ? 5_000 : 0),
   })
   async traced(requests: BatchRequest<ModeArgs>[]) {
     await sleep(5);
