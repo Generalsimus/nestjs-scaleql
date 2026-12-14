@@ -44,6 +44,7 @@ jobs:
         run: |
           npm run typecheck
           npm test
+          npm run test:memory
 
       # main is protected, so the version is not committed back. The next version is
       # the latest on npm + 1 patch, or the one in package.json when it was raised by

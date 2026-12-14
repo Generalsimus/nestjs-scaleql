@@ -3,10 +3,10 @@ import { Inject, Injectable, Logger, type OnApplicationShutdown, type OnModuleIn
 import { assertWholeNumber } from '../assert-whole-number.js';
 import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
 import { responseNamespace } from '../caching/namespaces.js';
-import { RedisCache } from '../redis/redis-cache.js';
-import { type EncodedRequest, type QueuedRequest, RedisTransport } from '../redis/redis-transport.js';
 import { decodeResult } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
+import { CacheStore } from '../storage/cache-store.js';
+import { type EncodedRequest, type QueuedRequest, Transport } from '../storage/transport.js';
 import { Tracing } from '../tracing/tracing.service.js';
 import type { Batch } from './batch-definition.js';
 import { BatchRunner } from './batch-runner.service.js';
@@ -32,8 +32,8 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
   private isStopping = false;
 
   constructor(
-    @Inject(RedisTransport) private readonly transport: RedisTransport,
-    @Inject(RedisCache) private readonly cache: RedisCache,
+    @Inject(Transport) private readonly transport: Transport,
+    @Inject(CacheStore) private readonly cache: CacheStore,
     @Inject(BatchRunner) private readonly runner: BatchRunner,
     @Inject(Tracing) private readonly tracing: Tracing,
     @Inject(BATCH_MODULE_OPTIONS)

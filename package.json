@@ -1,6 +1,6 @@
 {
   "name": "nestjs-scaleql",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis",
   "author": "Generalsimus",
   "keywords": [
@@ -46,6 +46,7 @@
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
     "test": "vitest run",
+    "test:memory": "MEMORY=true vitest run --exclude test/servers.spec.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src test",
     "test:cluster": "REDIS_CLUSTER=true REDIS_URL=redis://127.0.0.1:7101 vitest run"

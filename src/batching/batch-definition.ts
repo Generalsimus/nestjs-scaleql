@@ -1,5 +1,5 @@
 import type { BatchErrorTtlFunction, BatchMethod, BatchUser } from '../batch.types.js';
-import type { QueuedRequest } from '../redis/redis-transport.js';
+import type { QueuedRequest } from '../storage/transport.js';
 import type { ItemCacheDefinition } from '../caching/item-cache.service.js';
 import type { BatchResult } from './execute-batch.js';
 

@@ -25,7 +25,7 @@ export function toAnswer(name: string, { data, error, isFailure }: BatchResult, 
   try {
     return { message: encodeResult({ data }), ttlMs: cacheTtlMs };
   } catch (cause) {
-    const reason = `${name}: the data can't be sent through Redis: ${toError(cause).message}`;
+    const reason = `${name}: the data can't be sent: ${toError(cause).message}`;
     logger.error(reason);
     return { message: encodeResult({ error: new Error(reason) }), ttlMs: 0 };
   }

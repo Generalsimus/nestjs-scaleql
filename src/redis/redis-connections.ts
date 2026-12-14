@@ -1,23 +1,20 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
+import { Logger } from '@nestjs/common';
+import type { BatchRedisOptions } from '../batch-module.options.js';
 import { toError } from '../serialization/to-error.js';
 import { addressOf, createClient, type RedisClient, SOCKET_TIMEOUT_MS } from './create-client.js';
 
 /** This server's two Redis connections, and the names of our Redis keys. */
-@Injectable()
 export class RedisConnections {
   readonly commands: RedisClient;
   /** Only waits for replies. A connection that waits can't do anything else. */
   readonly replies: RedisClient;
   private readonly logger = new Logger(RedisConnections.name);
-  private readonly prefix: string;
   private reconnected?: Promise<void>;
 
   constructor(
-    @Inject(BATCH_MODULE_OPTIONS)
-    { redis, prefix = 'nestjs-scaleql' }: BatchModuleOptions,
+    redis: BatchRedisOptions,
+    private readonly prefix = 'nestjs-scaleql',
   ) {
-    this.prefix = prefix;
     this.commands = createClient(redis);
     this.replies = createClient(redis, {
       commandTimeout: undefined,

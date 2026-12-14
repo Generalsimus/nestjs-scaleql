@@ -4,9 +4,12 @@ import type { BatchModuleOptions } from './batch-module.options.js';
 /** Fails at startup for options that would only cause trouble later. */
 export function checkModuleOptions(options: BatchModuleOptions): BatchModuleOptions {
   const { redis, timeoutMs, errorTtlMs } = options;
-  if (!redis) throw new Error('BatchModule: `redis` is missing');
+  // Never memory by accident: several servers would silently share nothing.
+  if (!redis && redis !== false) {
+    throw new Error('BatchModule: `redis` is missing. To run without Redis, on one server, set it to false');
+  }
   // Otherwise an env variable that isn't set would mean localhost.
-  if ('url' in redis && !isRedisUrl(redis.url)) {
+  if (redis && 'url' in redis && !isRedisUrl(redis.url)) {
     throw new Error('BatchModule: `redis.url` must look like redis://localhost:6379, or rediss:// for TLS');
   }
   if (timeoutMs !== undefined) {

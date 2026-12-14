@@ -23,8 +23,12 @@ export type BatchRedisOptions = Omit<RedisOptions, 'keyPrefix' | 'lazyConnect' |
 };
 
 export interface BatchModuleOptions {
-  /** How to connect to Redis, e.g. `{ url: 'redis://localhost:6379' }`. */
-  redis: BatchRedisOptions;
+  /**
+   * How to connect to Redis, e.g. `{ url: 'redis://localhost:6379' }`. With
+   * `false`, batches and cache are kept in the memory of this server. Use that
+   * only when the app runs on one server: others don't see them.
+   */
+  redis: BatchRedisOptions | false;
 
   /**
    * Start of every Redis key. Give each app its own when several apps share one

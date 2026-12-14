@@ -1,5 +1,5 @@
 import { Inject, Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
-import { RedisCache } from '../redis/redis-cache.js';
+import { CacheStore } from '../storage/cache-store.js';
 
 /** Knows where in the cache the entries of each key function are. */
 @Injectable()
@@ -10,7 +10,7 @@ export class CacheCleaner implements OnModuleInit, OnApplicationShutdown {
   /** Several queries can use the same function. */
   private readonly namespaces = new Map<object, Set<string>>();
 
-  constructor(@Inject(RedisCache) private readonly cache: RedisCache) {}
+  constructor(@Inject(CacheStore) private readonly cache: CacheStore) {}
 
   onModuleInit(): void {
     CacheCleaner.running.add(this);

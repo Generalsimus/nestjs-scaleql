@@ -3,10 +3,10 @@ import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchUser } from '../batch.types.js';
 import type { Batch, BatchHook } from '../batching/batch-definition.js';
 import { mergeByKey } from '../batching/execute-batch.js';
-import { type CacheEntry, RedisCache } from '../redis/redis-cache.js';
 import { decode, encode } from '../serialization/codec.js';
 import { hash } from '../serialization/hash.js';
 import { toError } from '../serialization/to-error.js';
+import { type CacheEntry, CacheStore } from '../storage/cache-store.js';
 import { scopeKey } from '../users/scope-key.js';
 import { itemNamespace } from './namespaces.js';
 
@@ -40,7 +40,7 @@ type Items = Map<string, unknown[]>;
 export class ItemCacheService {
   private readonly logger = new Logger(ItemCacheService.name);
 
-  constructor(@Inject(RedisCache) private readonly cache: RedisCache) {}
+  constructor(@Inject(CacheStore) private readonly cache: CacheStore) {}
 
   /** `ask` sends a request to the next batch, with the hook of `writeItems`. */
   async run({ name }: Batch, definition: ItemCacheDefinition, args: Args, user: BatchUser | null, ask: (args: Args) => Promise<unknown>): Promise<unknown> {

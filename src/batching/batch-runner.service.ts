@@ -2,9 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
 import type { BatchErrorTtlFunction } from '../batch.types.js';
 import { responseNamespace } from '../caching/namespaces.js';
-import { RedisCache } from '../redis/redis-cache.js';
-import { type QueuedRequest, RedisTransport, type Reply } from '../redis/redis-transport.js';
 import { toError } from '../serialization/to-error.js';
+import { CacheStore } from '../storage/cache-store.js';
+import { type QueuedRequest, type Reply, Transport } from '../storage/transport.js';
 import type { TraceContext } from '../tracing/trace-context.js';
 import { Tracing } from '../tracing/tracing.service.js';
 import { type Answer, toAnswer } from './answers.js';
@@ -18,8 +18,8 @@ export class BatchRunner {
   private readonly errorTtlMs: BatchErrorTtlFunction;
 
   constructor(
-    @Inject(RedisTransport) private readonly transport: RedisTransport,
-    @Inject(RedisCache) private readonly cache: RedisCache,
+    @Inject(Transport) private readonly transport: Transport,
+    @Inject(CacheStore) private readonly cache: CacheStore,
     @Inject(Tracing) private readonly tracing: Tracing,
     @Inject(BATCH_MODULE_OPTIONS) { errorTtlMs = 0 }: BatchModuleOptions,
   ) {

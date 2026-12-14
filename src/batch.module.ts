@@ -8,10 +8,8 @@ import { RequestService } from './batching/request.service.js';
 import { CacheCleaner } from './caching/cache-cleaner.service.js';
 import { ItemCacheService } from './caching/item-cache.service.js';
 import { checkModuleOptions } from './check-module-options.js';
-import { RedisCache } from './redis/redis-cache.js';
-import { RedisConnections } from './redis/redis-connections.js';
-import { RedisTransport } from './redis/redis-transport.js';
 import { relationResolvers } from './relations/relation-resolver.js';
+import { storageProviders } from './storage/storage-providers.js';
 import { loadOpenTelemetry } from './tracing/load-open-telemetry.js';
 import { readPackageVersion } from './tracing/package-version.js';
 import { Tracing } from './tracing/tracing.service.js';
@@ -59,9 +57,7 @@ function createModule({ imports = [], inject, useFactory }: BatchModuleAsyncOpti
       return [
         optionsProvider,
         tracingProvider,
-        RedisConnections,
-        RedisTransport,
-        RedisCache,
+        ...storageProviders,
         CacheCleaner,
         BatchRunner,
         BatchService,

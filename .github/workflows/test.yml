@@ -37,6 +37,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Run tests without Redis
+        run: npm run test:memory
+
       - name: Run tests on a Redis cluster
         run: |
           ./test/support/start-cluster.sh

@@ -1,13 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
+import { type CacheEntry, CacheStore } from '../storage/cache-store.js';
 import { RedisConnections } from './redis-connections.js';
-
-export interface CacheEntry {
-  key: string;
-  /** The encoded value. */
-  message: string;
-  ttlMs: number;
-}
 
 /** A slower cache is no help: the request runs without it. */
 const MAX_READ_MS = 1_000;
@@ -20,13 +14,13 @@ const MAX_READ_MS = 1_000;
  * Every command has one key. In a Redis cluster, the keys of one command would
  * have to be on the same node.
  */
-@Injectable()
-export class RedisCache {
+export class RedisCache extends CacheStore {
   private readonly logger = new Logger(RedisCache.name);
 
-  constructor(@Inject(RedisConnections) private readonly connections: RedisConnections) {}
+  constructor(private readonly connections: RedisConnections) {
+    super();
+  }
 
-  /** Returns the values that are cached, by key. */
   async read<T>(namespace: string, keys: string[], decode: (message: string) => T): Promise<Map<string, T>> {
     const values = new Map<string, T>();
     // Waiting for the connection would take longer than running the request.
@@ -65,7 +59,6 @@ export class RedisCache {
     }
   }
 
-  /** Throws when it fails, because old data would stay in the cache. */
   async delete(namespaces: string[], keys: string[]): Promise<void> {
     await Promise.all(namespaces.flatMap((namespace) => keys.map((key) => this.connections.commands.del(this.connections.key(namespace, key)))));
   }

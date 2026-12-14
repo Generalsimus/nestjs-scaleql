@@ -1,51 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { ReplyError } from 'ioredis';
-import type { BatchUser } from '../batch.types.js';
-import { decode, encode } from '../serialization/codec.js';
-import type { TraceContext } from '../tracing/trace-context.js';
+import { type EncodedRequest, type EnqueueLimits, type EnqueueResult, type Reply, type TakeResult, Transport } from '../storage/transport.js';
 import { ENQUEUE, REPLY, TAKE } from './queue-scripts.js';
 import { RedisConnections } from './redis-connections.js';
-
-/** A request waiting in a Redis queue. */
-export interface QueuedRequest {
-  /** Tells the server in `replyTo` which waiting client to answer. */
-  id: number;
-  /** What the method sees. Requests with the same key run once. */
-  key: string;
-  args: unknown;
-  user: BatchUser | null;
-  /** 0 when the response is not cached. */
-  cacheTtlMs: number;
-  /** The span that waits for the answer, in an app with tracing. */
-  trace?: TraceContext;
-  /** Redis list of the server that is holding the client's request. */
-  replyTo: string;
-}
-
-/** The same result for one or more requests of a server. */
-export interface Reply {
-  ids: number[];
-  /** The encoded result. */
-  message: string;
-  /** The span of the batch, in an app with tracing. */
-  trace?: TraceContext;
-}
-
-/** A request, ready to be queued. */
-export interface EncodedRequest {
-  id: number;
-  /** At least 1, so the number of requests in a batch is limited too. */
-  weight: number;
-  message: string;
-}
-
-export interface EnqueueResult {
-  fullBatches: QueuedRequest[][];
-  /** The batch in which the last request waits. */
-  waiting?: { batchId: string; isFirst: boolean };
-}
 
 /**
  * Seconds after which Redis answers even without a reply, so a connection that
@@ -62,22 +21,20 @@ const READERS = 8;
 const RETRY_MS = 200;
 const REPLY_ATTEMPTS = 5;
 
-/** Moves requests and replies between servers. */
-@Injectable()
-export class RedisTransport {
+/** Moves requests and replies between servers through Redis. */
+export class RedisTransport extends Transport {
   private readonly logger = new Logger(RedisTransport.name);
-  private readonly replyList: string;
+  /** A Redis list. */
+  protected readonly replyTo: string;
   private onReply: (reply: Reply) => void = () => {};
   private isClosed = false;
 
-  constructor(@Inject(RedisConnections) private readonly connections: RedisConnections) {
-    this.replyList = connections.key('replies', randomUUID());
+  constructor(private readonly connections: RedisConnections) {
+    super();
+    this.replyTo = connections.key('replies', randomUUID());
   }
 
-  /**
-   * Connects and calls `onReply` for every reply to this server's requests.
-   * Waits for a Redis that starts later than the app.
-   */
+  /** Waits for a Redis that starts later than the app. */
   async connect(onReply: (reply: Reply) => void): Promise<void> {
     this.onReply = onReply;
     const { commands, replies } = this.connections;
@@ -90,13 +47,11 @@ export class RedisTransport {
     this.connections.close();
   }
 
-  /** Resolves when requests can be sent. */
   async whenReady(): Promise<void> {
     await this.connections.whenReady();
   }
 
-  /** Adds requests. Returns the batches they filled and where the last waits. */
-  async enqueue(queue: string, requests: EncodedRequest[], limits: { maxBatchWeight: number; expireMs: number }): Promise<EnqueueResult> {
+  async enqueue(queue: string, requests: EncodedRequest[], limits: EnqueueLimits): Promise<EnqueueResult> {
     const [fullBatches, batchId, isFirst] = (await ENQUEUE.run(
       this.connections.commands,
       this.queueKey(queue),
@@ -105,31 +60,24 @@ export class RedisTransport {
       ...requests.flatMap(({ weight, message }) => [weight, message]),
     )) as [string[][], string, number];
     return {
-      fullBatches: fullBatches.map(decodeRequests),
+      fullBatches: fullBatches.map((messages) => this.decodeRequests(messages)),
       waiting: batchId ? { batchId, isFirst: isFirst === 1 } : undefined,
     };
   }
 
-  /**
-   * Takes the waiting batch if it is `batchId` or older than `maxWaitMs`. A
-   * younger one stays, with `remainingMs` left.
-   */
-  async take(queue: string, batchId: string, maxWaitMs: number): Promise<{ requests: QueuedRequest[]; remainingMs: number }> {
+  async take(queue: string, batchId: string, maxWaitMs: number): Promise<TakeResult> {
     const [requests, remainingMs] = (await TAKE.run(
       this.connections.commands,
       this.queueKey(queue),
       batchId,
       maxWaitMs,
     )) as [string[], number];
-    return { requests: decodeRequests(requests), remainingMs };
+    return { requests: this.decodeRequests(requests), remainingMs };
   }
 
-  /**
-   * Sends the replies to a server, which has `expireMs` to fetch them. Tries
-   * again when the connection is lost: a reply that arrives twice does no harm.
-   */
+  /** Tries again when the connection is lost: a reply that arrives twice does no harm. */
   async reply(replyTo: string, replies: Reply[], expireMs: number): Promise<void> {
-    if (replyTo === this.replyList) {
+    if (replyTo === this.replyTo) {
       replies.forEach(this.onReply);
       return;
     }
@@ -149,7 +97,7 @@ export class RedisTransport {
     while (!this.isClosed) {
       try {
         const entry = await this.connections.replies.blpop(
-          this.replyList,
+          this.replyTo,
           MAX_BLOCK_SECONDS,
         );
         if (entry) this.receive(entry[1]);
@@ -172,20 +120,4 @@ export class RedisTransport {
   private queueKey(queue: string): string {
     return this.connections.key('queue', queue);
   }
-
-  /** Throws when the request has something that can't be stored. */
-  encodeRequest(queue: string, request: Omit<QueuedRequest, 'replyTo'>): string {
-    try {
-      return encode({
-        ...request,
-        replyTo: this.replyList,
-      } satisfies QueuedRequest);
-    } catch (cause) {
-      throw new Error(`${queue}: the arguments or the user can't be stored in Redis`, { cause });
-    }
-  }
-}
-
-function decodeRequests(messages: string[]): QueuedRequest[] {
-  return messages.map((message) => decode<QueuedRequest>(message));
 }
