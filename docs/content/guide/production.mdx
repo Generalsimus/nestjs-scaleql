@@ -14,6 +14,7 @@ description: What to check before you use nestjs-scaleql in production, and its 
 - **Each app has its own `prefix`** if several apps use the same Redis. Otherwise they can take each other's requests.
 - **All servers run the same version** of your resolvers. During a deployment, an old server can run a request that a new one received.
 - **`app.enableShutdownHooks()` is called** in `main.ts`. A server that is stopped then finishes its running batches first. With OpenTelemetry, it needs [one more option](/guide/tracing#turn-it-on).
+- **Requests with big answers have a [`weight`](/guide/queries#limit-the-size-of-a-batch).** A batch loads the answers of all its requests at once. If each has thousands of rows, a server under heavy load can run out of memory. Let a big request count more, so fewer of them share a batch.
 - **Redis has enough memory.** When it is full, it can throw away waiting requests. Use the setting `noeviction`, or leave room.
 - **Redis is not open to the internet.** It holds arguments, users and cached results.
 
@@ -36,6 +37,7 @@ A cluster also needs `+cluster`.
 | A crash loses the running batch | Its clients get an error after `timeoutMs`, 30 seconds by default. Nothing is tried again. |
 | Redis is required | Batched queries and mutations fail while it is down. A server that starts before Redis waits for it. Only an app on one server can [run without it](/guide/memory). |
 | Overlapping lists load twice | `[1, 2]` and `[2, 3]` in one batch both contain `2`. Remove duplicates in your method. |
+| A batch is held in memory | All answers of a batch are loaded, sent and cached together. See `weight` above for big answers. |
 | One queue for each method | All requests of one method go through one Redis server, also in a cluster. In our test on one PC, a single Redis took more than 100,000 small requests per second. |
 
 ## Measure it

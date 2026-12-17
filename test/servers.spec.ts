@@ -47,6 +47,27 @@ describe('several servers', () => {
     expect(batches.length).toBeLessThanOrEqual(4);
   });
 
+  it('gets the answers from another server at once', async () => {
+    @Resolver()
+    class QuickResolver {
+      @BatchQuery(() => [String], () => ModeArgs, { maxWaitMs: 50 })
+      quick(requests: BatchRequest<ModeArgs>[]) {
+        return requests.map(({ key, args }) => ({ key, data: [args.mode] }));
+      }
+    }
+    const prefix = newPrefix();
+    const first = await startApp([QuickResolver], { prefix });
+    const second = await startApp([QuickResolver], { prefix });
+    for (let round = 0; round < 3; round++) {
+      // The batch of the first server answers the second one through Redis.
+      const own = first.ask(`{ quick(mode: "a${round}") }`);
+      const start = performance.now();
+      expect(await second.ask(`{ quick(mode: "b${round}") }`)).toEqual([`b${round}`]);
+      expect(performance.now() - start).toBeLessThan(1_000);
+      await own;
+    }
+  });
+
   it('runs the batch of a server that has gone away', async () => {
     @Resolver()
     class ShortResolver {

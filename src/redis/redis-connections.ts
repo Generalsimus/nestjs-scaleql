@@ -19,6 +19,8 @@ export class RedisConnections {
     this.replies = createClient(redis, {
       commandTimeout: undefined,
       socketTimeout: SOCKET_TIMEOUT_MS,
+      // Waiting commands sent together would also answer together.
+      enableAutoPipelining: false,
     });
     const address = addressOf(redis);
     for (const client of [this.commands, this.replies]) {

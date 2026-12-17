@@ -10,6 +10,13 @@ export const SOCKET_TIMEOUT_MS = 5_000;
 export function createClient({ url, cluster, ...settings }: BatchRedisOptions, overrides: RedisOptions = {}): RedisClient {
   const options: RedisOptions = {
     socketTimeout: SOCKET_TIMEOUT_MS,
+    // Sends the cache reads and writes of one moment together: Redis then needs
+    // much less CPU for many small ones, such as the items of a list. The queue
+    // scripts are sent together already, and would only wait longer. A ping
+    // that is sent together fails at once when a cluster is not up yet, instead
+    // of waiting for it.
+    enableAutoPipelining: true,
+    autoPipeliningIgnoredCommands: ['evalsha', 'eval', 'ping'],
     // After a failover the old main server only allows reading. It refused the
     // command, so sending it again to the new one is safe.
     reconnectOnError: (error) => (error.message.includes('READONLY') ? 2 : false),
@@ -25,9 +32,11 @@ export function createClient({ url, cluster, ...settings }: BatchRedisOptions, o
 }
 
 /** Takes the parsed options of a client that never connects. */
-function toCluster({ host, port, username, password, tls, connectionName, connectTimeout, commandTimeout, socketTimeout, keepAlive, family }: RedisOptions): Cluster {
+function toCluster({ host, port, username, password, tls, connectionName, connectTimeout, commandTimeout, socketTimeout, keepAlive, family, enableAutoPipelining, autoPipeliningIgnoredCommands }: RedisOptions): Cluster {
   const options: ClusterOptions = {
     lazyConnect: true,
+    enableAutoPipelining,
+    autoPipeliningIgnoredCommands,
     // Trying again could run a mutation twice.
     retryDelayOnFailover: 0,
     redisOptions: {
