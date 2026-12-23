@@ -52,8 +52,8 @@
     "test:cluster": "REDIS_CLUSTER=true REDIS_URL=redis://127.0.0.1:7101 vitest run"
   },
   "devDependencies": {
-    "@apollo/server": "^5.5.4",
-    "@as-integrations/express5": "^1.1.2",
+    "@apollo/server": "^6.0.1",
+    "@as-integrations/express5": "^2.0.0",
     "@nestjs/apollo": "^14.2.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
