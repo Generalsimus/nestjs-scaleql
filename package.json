@@ -1,6 +1,6 @@
 {
   "name": "nestjs-scaleql",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Batching, caching and relations for NestJS GraphQL, shared across all your servers with Redis",
   "author": "Generalsimus",
   "keywords": [
