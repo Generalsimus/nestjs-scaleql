@@ -12,8 +12,13 @@ updates:
       dependencies:
         dependency-type: production
     ignore:
-      # Apollo Server needs graphql 16.
+      # These belong together: Apollo Server 5 needs graphql 16, version 6 needs
+      # graphql 17. Update all three by hand.
       - dependency-name: graphql
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@apollo/server'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@as-integrations/express5'
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: npm
