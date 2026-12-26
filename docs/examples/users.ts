@@ -16,16 +16,14 @@ export class OrdersResolver {
   // #region private
   @BatchQuery(() => [Order], () => OrdersArgs)
   async getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
-    // The ids of all users in the batch. Guests have none.
+    // The ids of all users in the batch. A guest adds nothing.
     const userIds = requests.flatMap(({ user }) => user?.id ?? []);
     const orders = await db.orders.findByUsers(userIds);
 
     return requests.map(({ key, args, user }) => {
       if (!user) return { key, error: new UnauthorizedException() };
       const data = orders.filter(
-        (order) =>
-          order.userId === user.id &&
-          (args.product == null || order.product === args.product),
+        (order) => order.userId === user.id && order.product === args.product,
       );
       return { key, data };
     });
@@ -58,13 +56,12 @@ export class DraftsResolver {
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
     const books = await db.books.findByIds([...ids]);
 
-    return requests.map(({ key, args, user }) => {
-      const isAdmin = user?.role === 'admin';
-      const data = books.filter(
-        (book) => args.ids.includes(book.id) && (isAdmin || !book.isDraft),
-      );
-      return { key, data };
-    });
+    return requests.map(({ key, args, user }) => ({
+      key,
+      data: books
+        .filter((book) => args.ids.includes(book.id))
+        .filter((book) => user?.role === 'admin' || !book.isDraft),
+    }));
   }
   // #endregion group
 }

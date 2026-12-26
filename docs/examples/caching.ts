@@ -84,13 +84,10 @@ export class CreateOrderResolver {
     // One insert for the whole batch, as in "Batch mutations".
     const responses = await createOrders(requests);
 
-    // An order is in two cached lists: all products, and this product.
+    // Clear the cached orders of each user, for the product they ordered.
     await clearCacheMany(
       myOrdersKey,
-      requests.flatMap(({ args: { product }, user }) => [
-        [{}, user],
-        [{ product }, user],
-      ]),
+      requests.map(({ args, user }) => [args, user]),
     );
     return responses;
   }
@@ -194,9 +191,9 @@ export class BooksResolver {
       books.map(({ id }) => [id]),
     );
 
-    return requests.map(({ key, args: { id } }) => {
-      const data = books.find((book) => book.id === id);
-      if (!data) return { key, error: new Error(`No book ${id}`) };
+    return requests.map(({ key, args }) => {
+      const data = books.find((book) => book.id === args.id);
+      if (!data) return { key, error: new Error(`No book ${args.id}`) };
       return { key, data };
     });
   }

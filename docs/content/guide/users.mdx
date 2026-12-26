@@ -33,7 +33,7 @@ Without the `user` option, all users share batches and cached data. The app logs
 
 One batch can hold requests of many users, so each request has its own `user`:
 
-```ts file=users.ts#private {4,11}
+```ts file=users.ts#private {4,10}
 ```
 
 ## Share data between users
@@ -55,7 +55,7 @@ The answer is now public, so your method gets `user: null`. If you only forgot t
 
 Put the group in the key. Here only admins see drafts, so the role is in the key. All admins share one answer, and all normal users share another:
 
-```ts file=users.ts#group {2,9}
+```ts file=users.ts#group {2,12}
 ```
 
 <Callout kind="danger" title="One rule for your keys">

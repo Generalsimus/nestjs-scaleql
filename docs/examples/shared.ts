@@ -51,7 +51,7 @@ export class TranslatedBooksArgs {
 
 @ArgsType()
 export class OrdersArgs {
-  @Field({ nullable: true }) product?: string;
+  @Field() product: string;
 }
 
 @ArgsType()

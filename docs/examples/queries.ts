@@ -79,9 +79,8 @@ export class ErrorsResolver {
 
     return requests.map(({ key, args }) => {
       const data = books.filter((book) => args.ids.includes(book.id));
-      return data.length > 0
-        ? { key, data }
-        : { key, error: new NotFoundException('No such books') };
+      if (data.length === 0) return { key, error: new NotFoundException() };
+      return { key, data };
     });
   }
   // #endregion errors

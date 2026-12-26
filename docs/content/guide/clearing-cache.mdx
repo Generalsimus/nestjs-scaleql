@@ -32,14 +32,14 @@ A batch often changes many items. `clearCacheMany` clears them all in one call. 
 
 ## Clear whole answers
 
-It works the same for queries with `cacheTtlMs`. Here, every user has a cached list of their own orders, and the key is a function with a name:
+It works the same for queries with `cacheTtlMs`. Here, every user has a cached list of their own orders for each product, and the key is a function with a name:
 
 ```ts file=caching.ts#request-key {1-2,7}
 ```
 
 A new order changes these lists, so the mutation clears them:
 
-```ts file=caching.ts#clear-request {7-13}
+```ts file=caching.ts#clear-request {6-10}
 ```
 
 This key takes the arguments and the user, so you pass both for each list.

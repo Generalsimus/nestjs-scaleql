@@ -8,17 +8,15 @@ export class OrdersResolver {
   // #region create
   @BatchMutation(() => Order, () => CreateOrderArgs)
   async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
-    const responses = requests.map(({ key, args, user }) => ({
-      key,
-      data: {
-        id: randomUUID(),
-        product: args.product,
-        userId: user?.id ?? null,
-      },
+    const orders = requests.map(({ args, user }) => ({
+      id: randomUUID(),
+      product: args.product,
+      userId: user?.id ?? null,
     }));
     // One insert for the whole batch.
-    await db.orders.insertMany(responses.map(({ data }) => data));
-    return responses;
+    await db.orders.insertMany(orders);
+
+    return requests.map(({ key }, index) => ({ key, data: orders[index] }));
   }
   // #endregion create
 }

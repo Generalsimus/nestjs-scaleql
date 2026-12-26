@@ -58,7 +58,7 @@ You don't write anything for the second one. It shares batches and cache with th
 
 Return `error` instead of `data`. Only that request fails, the rest of the batch is fine:
 
-```ts file=queries.ts#errors {10}
+```ts file=queries.ts#errors {8}
 ```
 
 If your method **throws**, every request in the batch fails with that error.
