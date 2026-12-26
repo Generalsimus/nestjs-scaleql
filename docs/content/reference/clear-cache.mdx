@@ -56,7 +56,7 @@ In a mutation, the data is already saved when you clear the cache. If the client
 await clearCache(bookKey, 1).catch((error) => this.logger.error(error));
 ```
 
-The other clients can then get the old book until its `cacheTtlMs` is over.
+The other clients can then get the old book until its time in the cache (`itemCache.ttlMs`) is over.
 
 If a query has an `itemCache`, its outer `key` caches nothing. Pass the function in `itemCache.key`.
 

@@ -15,7 +15,7 @@ description: What to check before you use nestjs-scaleql in production, and its 
 - **All servers run the same version** of your resolvers. During a deployment, an old server can run a request that a new one received.
 - **`app.enableShutdownHooks()` is called** in `main.ts`. A server that is stopped then finishes its running batches first. With OpenTelemetry, it needs [one more option](/guide/tracing#turn-it-on).
 - **Requests with big answers have a [`weight`](/guide/queries#limit-the-size-of-a-batch).** A batch loads the answers of all its requests at once. If each has thousands of rows, a server under heavy load can run out of memory. Let a big request count more, so fewer of them share a batch.
-- **Redis has enough memory.** When it is full, it can throw away waiting requests. Use the setting `noeviction`, or leave room.
+- **Redis has enough memory.** When it is full, requests fail or get lost, whatever its settings are. Leave room, and set an alert at 70%. See [Scaling](/guide/scaling#how-much-memory-the-cache-needs).
 - **Redis is not open to the internet.** It holds arguments, users and cached results.
 
 ## Which Redis
@@ -38,7 +38,7 @@ A cluster also needs `+cluster`.
 | Redis is needed | While it is down, requests wait for it, and fail after `timeoutMs`. With [`fallback`](/guide/outages), they run in the memory of each server instead. A mutation that was on its way fails in both cases, because it may have run already. |
 | Overlapping lists load twice | `[1, 2]` and `[2, 3]` in one batch both contain `2`. Remove duplicates in your method. |
 | A batch is held in memory | All answers of a batch are loaded, sent and cached together. See `weight` above for big answers. |
-| One queue for each method | All requests of one method go through one Redis server, also in a cluster. In our test on one PC, a single Redis took more than 100,000 small requests per second. |
+| One queue for each method | All requests of one method go through one Redis server, also in a [cluster](/guide/scaling#what-a-redis-cluster-cant-split). In our test on one PC, a single Redis took more than 100,000 small requests per second. |
 
 ## Measure it
 

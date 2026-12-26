@@ -74,6 +74,7 @@ Use a short time, and only for errors that would come again. It works for querie
 - **Errors are not cached** unless you set `errorTtlMs`, so the next request tries again.
 - **Items that were not found are not cached** by the item cache, so a new item shows up at once. The response cache does store an empty list.
 - **Items come back in the order you asked for them.**
+- **A batch that runs longer than a minute is not cached.** Its data could be old already.
 - **If the cache fails** or needs longer than a second to answer, the request runs as if nothing was cached.
 
 Cached data can be out of date. Next: [clear it when the data changes](/guide/clearing-cache).

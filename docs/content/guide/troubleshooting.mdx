@@ -33,7 +33,7 @@ You didn't pass `redis`, or the value was empty. If the app runs on one server a
 
 ### "OOM command not allowed"
 
-Redis is full. Give it more memory, or use shorter cache times.
+Redis is full, so it refuses new requests. Give it more memory, or use shorter cache times. See [Scaling](/guide/scaling#how-much-memory-the-cache-needs).
 
 ### "returned a user without a plain `id` field"
 

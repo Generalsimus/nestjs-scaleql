@@ -35,8 +35,10 @@ A mutation that was on its way may have run on another server already. The packa
 ## Before you turn it on
 
 - **Your database gets more work.** Without the cache, every query reaches it, and each server runs its own batches. Make sure that it can handle this.
-- **Old data can show up for a while.** A server clears the cache as soon as Redis is back, and doesn't read it before that. Another server can still read an old answer in that moment, or while only one server has lost Redis. If a server restarts during the outage, it forgets what to clear. Old data is never older than its `cacheTtlMs`.
+- **Old data can show up for a while.** A server clears the cache as soon as Redis is back, and doesn't read it before that. Another server can still read an old answer in that moment, or while only one server has lost Redis. If a server restarts during the outage, it forgets what to clear. Old data is never older than its cache time.
 - **A `key` merges mutations of one server only.** Two clicks that reach two servers both run. Use a unique id in your database for what must never happen twice, such as a payment.
+
+So turn it on when your app must stay online and the database can take all the reads. Leave it off when the database is small, or when old data is a real problem, such as for prices.
 
 In a cluster, `fallback` starts when the whole cluster is away. If one node fails, its copy takes over as usual.
 

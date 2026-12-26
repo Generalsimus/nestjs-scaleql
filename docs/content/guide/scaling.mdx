@@ -1,0 +1,57 @@
+---
+title: Scale a NestJS GraphQL API with Redis
+description: See when to add servers and when to add Redis, how much memory the cache needs, and which limits a growing NestJS GraphQL app should know.
+---
+
+# Scaling
+
+You can add and remove servers at any time. There is nothing to change in your code: a new server uses the same queues and the same cache in Redis.
+
+## What to add, and when
+
+| What you see | What to do |
+| --- | --- |
+| The CPU of your servers is over 70% | Add servers |
+| The CPU of Redis is over 70% | Use a faster Redis, or a cluster |
+| The memory of Redis is over 70% | Add memory, or use shorter cache times |
+| The database is slow | Cache more, or use a bigger database |
+
+Servers normally get full long before Redis does. In our test on one PC, 12 servers answered 4 to 5 times as many requests as 2 servers, with a single Redis.
+
+Call [`app.enableShutdownHooks()`](/guide/production#checklist), so a server that is removed finishes its work first.
+
+## How much memory the cache needs
+
+It depends on your data. In our test, a million small books needed about 200 MB. Three million cached books were as fast to read as ten thousand.
+
+Redis must never get full:
+
+| Setting `maxmemory-policy` | When Redis is full |
+| --- | --- |
+| `noeviction` | New requests fail until there is room again |
+| `allkeys-lru`, `volatile-lru` and similar | Redis removes old data. This can also hit a waiting request, which then gets no answer |
+
+So leave room, and set an alert at 70%.
+
+## Keep single requests small
+
+One request with thousands of items keeps a server busy, and its other requests wait. Up to about 1,000 items are fine. Set a limit in your `@ArgsType()` class, and use pages for more:
+
+```ts
+@Field(() => [Int])
+@ArrayMaxSize(1000) // From class-validator.
+ids: number[];
+```
+
+If requests have very different sizes, also give them a [`weight`](/guide/queries#limit-the-size-of-a-batch).
+
+## What a Redis cluster can't split
+
+A cluster spreads your data over several Redis servers, but one key is always on one of them:
+
+- **The queue of one method.** Different methods can be on different servers. For one method with extreme traffic, a faster Redis helps more than a bigger cluster.
+- **One cached answer.** If everybody reads the same very big answer, one Redis server does all that work. Keep popular answers small.
+
+You can add servers to the cluster while your app runs.
+
+Next: [When Redis is down](/guide/outages).

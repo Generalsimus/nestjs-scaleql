@@ -381,7 +381,7 @@ await clearCacheMany(bookKey, [[1], [2], [3]]);
 - **If a server crashes** while it runs a batch, those clients get an error after `timeoutMs`. Nothing runs a second time.
 - **After a timeout, a mutation may still have run.** Check before you send it again.
 - **Call `app.enableShutdownHooks()`**, so a server that is stopped finishes its batches first.
-- **Use the Redis setting `noeviction`**, or leave enough memory. A full Redis can throw away waiting requests.
+- **Give Redis enough memory.** When it is full, requests fail or get lost. See [Scaling](https://generalsimus.github.io/nestjs-scaleql/guide/scaling).
 
 More help is in the docs: [going to production](https://generalsimus.github.io/nestjs-scaleql/guide/production) and [troubleshooting](https://generalsimus.github.io/nestjs-scaleql/guide/troubleshooting).
 
