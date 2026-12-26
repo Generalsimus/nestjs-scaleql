@@ -39,16 +39,9 @@ google-chrome-stable --headless --allow-file-access-from-files --hide-scrollbars
   --window-size=1200,630 --screenshot=public/social.png scripts/social.html
 ```
 
-The README of the package has its own picture, in a light and a dark version. After a change in `scripts/banner.html`, make both again:
+The README of the package has its own picture, `../.github/assets/banner.svg`. It has the light and the dark colors in its `<style>`, because npm removes the link around a `<picture>`. Its texts are shapes, since a picture can't load a font: to change one, write it in Overpass and convert it to a path.
 
-```sh
-for theme in light dark; do
-  google-chrome-stable --headless --allow-file-access-from-files --hide-scrollbars \
-    --default-background-color=00000000 --force-device-scale-factor=2 --window-size=1200,400 \
-    --screenshot="../.github/assets/banner-$theme.png" \
-    "file://$PWD/scripts/banner.html?$theme"
-done
-```
+The two `banner-*.png` files next to it are for the npm pages of older versions.
 
 ## Add a page
 

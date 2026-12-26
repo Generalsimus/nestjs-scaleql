@@ -1,10 +1,7 @@
 <div align="center">
 
 <a href="https://generalsimus.github.io/nestjs-scaleql/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-dark.png">
-  <img src="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner-light.png" width="800" alt="Requests from three servers meet in Redis and go to your method as one batch">
-</picture>
+  <img src="https://raw.githubusercontent.com/Generalsimus/nestjs-scaleql/main/.github/assets/banner.svg" width="800" alt="Requests from three servers meet in Redis and go to your method as one batch">
 </a>
 
 # nestjs-scaleql
