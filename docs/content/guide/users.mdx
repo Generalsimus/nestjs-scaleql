@@ -53,9 +53,9 @@ The answer is now public, so your method gets `user: null`. If you only forgot t
 
 ### With a group
 
-Put the group in the key. Here all admins share one answer, and every other user has their own:
+Put the group in the key. Here only admins see drafts, so the role is in the key. All admins share one answer, and all normal users share another:
 
-```ts file=users.ts#group {2-6,19}
+```ts file=users.ts#group {2,9}
 ```
 
 <Callout kind="danger" title="One rule for your keys">

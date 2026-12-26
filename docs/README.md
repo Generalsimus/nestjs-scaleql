@@ -9,16 +9,16 @@ npm run build    # checks all code, then writes one HTML file per page to dist/
 npm run preview  # shows the finished build
 ```
 
-| Folder | What is in it |
-| --- | --- |
-| `content/guide` | Pages that explain, step by step |
-| `content/reference` | Pages that list every option |
-| `examples` | All code samples, as real TypeScript files |
-| `src/home` | The home page |
-| `src/layout` | Header, sidebar, search and the docs page |
-| `src/mdx` | What pages can use: code blocks, tabs, callouts |
-| `src/demos` | The interactive parts |
-| `plugins` | Vite plugins that insert the samples, build the search index and write each page as Markdown |
+| Folder              | What is in it                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `content/guide`     | Pages that explain, step by step                                                             |
+| `content/reference` | Pages that list every option                                                                 |
+| `examples`          | All code samples, as real TypeScript files                                                   |
+| `src/home`          | The home page                                                                                |
+| `src/layout`        | Header, sidebar, search and the docs page                                                    |
+| `src/mdx`           | What pages can use: code blocks, tabs, callouts                                              |
+| `src/demos`         | The interactive parts                                                                        |
+| `plugins`           | Vite plugins that insert the samples, build the search index and write each page as Markdown |
 
 ## Publish
 
@@ -61,7 +61,10 @@ Put it in `examples/` and mark it with `// #region name` and `// #endregion name
 
 ````md
 ```ts file=queries.ts#name {2-4}
+
 ```
 ````
+
+Lines between `// #hide` and `// #show` are not on the page. Use it for code that only the type check needs, and leave a comment that says what belongs there.
 
 `npm run check` checks the samples against `../src`. It also fails when two colors in `src/styles/base.css` are too close to read. Run `npm install` in the folder of the package first.

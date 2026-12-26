@@ -31,33 +31,6 @@ export class OrdersResolver {
     });
   }
   // #endregion private
-
-  // #region group
-  @BatchQuery(() => [Order], () => OrdersArgs, {
-    key: ({ product }, user: User | null) =>
-      JSON.stringify([
-        user?.role === 'admin' ? 'admins' : `user:${user?.id}`,
-        product,
-      ]),
-  })
-  async getOrders(requests: BatchRequest<OrdersArgs, User>[]) {
-    const users = requests.flatMap(({ user }) => user ?? []);
-    // One admin in the batch is enough to need all orders.
-    const orders = users.some(({ role }) => role === 'admin')
-      ? await db.orders.findAll()
-      : await db.orders.findByUsers(users.map(({ id }) => id));
-
-    return requests.map(({ key, args, user }) => {
-      if (!user) return { key, error: new UnauthorizedException() };
-      const data = orders.filter(
-        (order) =>
-          (user.role === 'admin' || order.userId === user.id) &&
-          (args.product == null || order.product === args.product),
-      );
-      return { key, data };
-    });
-  }
-  // #endregion group
 }
 
 @Resolver(() => Book)
@@ -67,8 +40,31 @@ export class BooksResolver {
     key: ({ ids }) => ids.join(),
   })
   getBooks(requests: BatchRequest<BooksArgs>[]) {
-    // ...
-    // #endregion public
-    return requests.map(({ key }) => ({ key, data: [] }));
+    // The method stays the same.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion public
+}
+
+@Resolver(() => Book)
+export class DraftsResolver {
+  // #region group
+  @BatchQuery(() => [Book], () => BooksArgs, {
+    key: ({ ids }, user: User | null) => JSON.stringify([user?.role, ids]),
+  })
+  async getBooks(requests: BatchRequest<BooksArgs, User>[]) {
+    const ids = new Set(requests.flatMap(({ args }) => args.ids));
+    const books = await db.books.findByIds([...ids]);
+
+    return requests.map(({ key, args, user }) => {
+      const isAdmin = user?.role === 'admin';
+      const data = books.filter(
+        (book) => args.ids.includes(book.id) && (isAdmin || !book.isDraft),
+      );
+      return { key, data };
+    });
+  }
+  // #endregion group
 }

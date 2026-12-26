@@ -7,7 +7,8 @@ const examples = resolve(import.meta.dirname, '../examples');
 
 /**
  * Remark plugin: fills an empty code block with a checked sample.
- * "file=users.ts" takes the whole file, "file=users.ts#module" one region.
+ * Leaves out what is between `// #hide` and `// #show`, which only the type check
+ * needs. "file=users.ts" takes the whole file, "file=users.ts#module" one region.
  */
 export function codeFromFile() {
   return (tree: Parameters<typeof visit>[0]) => {
@@ -31,8 +32,15 @@ function cutRegion(code: string, region: string, source: string): string {
   const [start, end] = [find('#region'), find('#endregion')];
   if (start < 0 || end < 0) throw new Error(`No region for ${source}`);
 
+  let isHidden = false;
   const found = lines
     .slice(start + 1, end)
+    .filter((line) => {
+      if (line.trim() === '// #hide') isHidden = true;
+      const isShown = !isHidden;
+      if (line.trim() === '// #show') isHidden = false;
+      return isShown;
+    })
     .filter((line) => !/^\s*\/\/ #(end)?region /.test(line));
   const indents = found
     .filter((line) => line.trim())

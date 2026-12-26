@@ -30,8 +30,10 @@ export class OnceResolver {
     key: ({ product }) => product,
   })
   async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
-    // ...
-    // #endregion once
-    return requests.map(({ key }) => ({ key, error: new Error('Not shown') }));
+    // The method stays the same.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion once
 }

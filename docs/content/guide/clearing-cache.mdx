@@ -9,18 +9,19 @@ After a change, remove the old data from Redis. Pass **the same key function** t
 
 ## Clear one item
 
-Give the key function a name and use it in the query:
+The books of this example are cached with the function `bookKey`, as in [Caching](/guide/caching#cache-every-item):
 
 ```ts file=caching.ts#item-key
 ```
 
-Then clear with it, anywhere in your app:
+When a book changes, save it and then clear it with the same function:
 
-```ts
-await clearCache(bookKey, 1);
+```ts file=caching.ts#clear-one {4}
 ```
 
-After the function come exactly its own parameters. This key only needs the id. TypeScript tells you if something is missing.
+The next client that asks for this book gets the new title.
+
+After the function come exactly its own parameters. `bookKey` only needs the id. TypeScript tells you if something is missing.
 
 ## Clear many at once
 

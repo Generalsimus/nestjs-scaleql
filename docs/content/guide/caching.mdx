@@ -28,9 +28,16 @@ The time can also depend on the arguments. `0` means "don't cache":
 
 ## Cache every item
 
-With `itemCache`, the package splits a list argument and caches each element on its own. Your method receives **only the elements that are missing**:
+With `itemCache`, the package splits a list argument and caches each element on its own. Your method receives **only the elements that are missing**.
 
-```ts file=caching.ts#item {3-6}
+First write a function that gives every item its name in the cache:
+
+```ts file=caching.ts#item-key
+```
+
+Then use it in the query:
+
+```ts file=caching.ts#item {2-7}
 ```
 
 <ItemCacheDemo />
@@ -39,7 +46,7 @@ The options of `itemCache`:
 
 - **`listArg`** is the name of the argument to split.
 - **`matchBy`** tells which element a returned item belongs to. Return the value that was in the list, here the book's id.
-- **`key`** builds the name of an item in the cache. Here, `bookKey` is ``(id) => `book:${id}` ``. It has no user in it, so everyone shares the books. You can leave `key` out, but then you can't [clear the item](/guide/clearing-cache).
+- **`key`** builds the name of an item in the cache. `bookKey` has no user in it, so everyone shares the books. You can leave `key` out, but then you can't [clear the item](/guide/clearing-cache).
 - **`ttlMs`** is how long an item stays, in milliseconds.
 
 Several items can belong to one element, for example all books of an author.

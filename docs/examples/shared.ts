@@ -12,6 +12,7 @@ export class Book {
   @Field(() => Int) id: number;
   @Field() title: string;
   authorId: number;
+  isDraft: boolean;
 }
 
 @ObjectType()
@@ -68,6 +69,7 @@ export class RenameBookArgs {
 export declare const db: {
   books: {
     findByIds(ids: number[]): Promise<Book[]>;
+    rename(id: number, title: string): Promise<Book>;
     findByAuthors(authorIds: number[]): Promise<Book[]>;
     /**
      * How many books each author has, by author id: `GROUP BY author_id`.
@@ -82,7 +84,6 @@ export declare const db: {
     renameMany(changes: { id: number; title: string }[]): Promise<Book[]>;
   };
   orders: {
-    findAll(): Promise<Order[]>;
     findByUsers(userIds: number[]): Promise<Order[]>;
     /** `INSERT INTO orders ... VALUES ...` */
     insertMany(orders: Order[]): Promise<void>;

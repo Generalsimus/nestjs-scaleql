@@ -1,4 +1,4 @@
-import { Int, ObjectType, Resolver } from '@nestjs/graphql';
+import { Field, Int, ObjectType, Resolver } from '@nestjs/graphql';
 import { BatchQuery, type BatchRequest, Relation } from 'nestjs-scaleql';
 import { AuthorBooksArgs } from './relations.js';
 import { Book, db } from './shared.js';
@@ -24,6 +24,7 @@ export class BooksResolver {
 
 @ObjectType()
 export class Author {
+  @Field(() => Int)
   id: number;
 
   // #region count

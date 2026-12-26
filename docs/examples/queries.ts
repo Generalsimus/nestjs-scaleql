@@ -44,10 +44,12 @@ export class FindOneResolver {
     findOne: 'getBook',
   })
   getBooks(requests: BatchRequest<BooksArgs>[]) {
-    // ...
-    // #endregion find-one
-    return requests.map(({ key }) => ({ key, data: [] }));
+    // The method stays the same.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion find-one
 }
 
 @Resolver(() => Book)
@@ -59,10 +61,12 @@ export class SizeResolver {
     maxBatchWeight: 100,
   })
   getBooks(requests: BatchRequest<BooksArgs>[]) {
-    // ...
-    // #endregion size
-    return requests.map(({ key }) => ({ key, data: [] }));
+    // The method stays the same.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion size
 }
 
 @Resolver(() => Book)

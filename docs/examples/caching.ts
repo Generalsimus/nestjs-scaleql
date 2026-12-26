@@ -1,10 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
-import { Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import {
   BatchMutation,
   BatchQuery,
   type BatchRequest,
   type BatchResponse,
+  clearCache,
   clearCacheMany,
 } from 'nestjs-scaleql';
 import {
@@ -32,10 +33,12 @@ export class SearchResolver {
     cacheTtlMs: 10_000, // 10 seconds
   })
   searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
-    // ...
-    // #endregion response
-    return requests.map(({ key }) => ({ key, data: [] as Book[] }));
+    // The method is the same as without a cache.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion response
 }
 
 @Resolver(() => Book)
@@ -46,10 +49,12 @@ export class SearchTimeResolver {
     cacheTtlMs: ({ text }) => (text ? 60_000 : 0),
   })
   searchBooks(requests: BatchRequest<SearchBooksArgs>[]) {
-    // ...
-    // #endregion ttl-function
-    return requests.map(({ key }) => ({ key, data: [] as Book[] }));
+    // The method is the same as without a cache.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion ttl-function
 }
 
 // #region request-key
@@ -63,11 +68,16 @@ export class OrdersResolver {
     cacheTtlMs: 10_000,
   })
   getMyOrders(requests: BatchRequest<OrdersArgs, User>[]) {
-    // ...
-    // #endregion request-key
-    return requests.map(({ key }) => ({ key, data: [] as Order[] }));
+    // Load the orders of all users in the batch.
+    // #hide
+    return [];
+    // #show
   }
+}
+// #endregion request-key
 
+@Resolver(() => Order)
+export class CreateOrderResolver {
   // #region clear-request
   @BatchMutation(() => Order, () => CreateOrderArgs)
   async createOrder(requests: BatchRequest<CreateOrderArgs, User>[]) {
@@ -95,24 +105,22 @@ export class ErrorsResolver {
     errorTtlMs: (error) => (error instanceof NotFoundException ? 5_000 : 0),
   })
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
-    // ...
-    // #endregion errors
-    return requests.map(({ key }) => ({
-      key,
-      error: new NotFoundException('No such books'),
-    }));
+    // Return { key, error } for books that don't exist.
+    // #hide
+    return [];
+    // #show
   }
+  // #endregion errors
 }
 
 // #region item-key
+// Book 1 is in the cache as "book:1".
 export const bookKey = (id: number) => `book:${id}`;
 // #endregion item-key
 
 // #region other-args
-export const translatedBookKey = (
-  id: number,
-  { language }: { language?: string },
-) => `${language ?? 'original'}:${id}`;
+export const translatedBookKey = (id: number, args: { language?: string }) =>
+  `${args.language ?? 'original'}:${id}`;
 // #endregion other-args
 
 @Resolver(() => Book)
@@ -126,8 +134,20 @@ export class TranslatedBooksResolver {
     },
   })
   getTranslatedBooks(requests: BatchRequest<TranslatedBooksArgs>[]) {
-    return requests.map(({ key }) => ({ key, data: [] as Book[] }));
+    return [];
   }
+}
+
+@Resolver(() => Book)
+export class RenameResolver {
+  // #region clear-one
+  @Mutation(() => Book)
+  async renameBook(@Args() { id, title }: RenameBookArgs) {
+    const book = await db.books.rename(id, title); // Save first,
+    await clearCache(bookKey, id); // then clear.
+    return book;
+  }
+  // #endregion clear-one
 }
 
 export async function clearTranslations(id: number) {
@@ -145,15 +165,14 @@ export class BooksResolver {
   // #region item
   @BatchQuery(() => [Book], () => BooksArgs, {
     itemCache: {
-      // Split this argument.
-      listArg: 'ids',
-      // Which id a returned book belongs to.
-      matchBy: (book) => book.id,
-      key: bookKey,
-      ttlMs: 60_000,
+      listArg: 'ids', // The argument with the list.
+      matchBy: (book) => book.id, // The id that a book belongs to.
+      key: bookKey, // The name of a book in the cache.
+      ttlMs: 60_000, // 1 minute
     },
   })
   async getBooks(requests: BatchRequest<BooksArgs>[]) {
+    // If book 1 is cached and a client asks for [1, 2], `ids` is only [2].
     const ids = new Set(requests.flatMap(({ args }) => args.ids));
     const books = await db.books.findByIds([...ids]);
 
