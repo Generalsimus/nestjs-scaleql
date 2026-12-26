@@ -1,12 +1,12 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Inject, Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { assertWholeNumber } from '../assert-whole-number.js';
-import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleOptions, DEFAULT_TIMEOUT_MS } from '../batch-module.options.js';
 import { responseNamespace } from '../caching/namespaces.js';
 import { decodeResult } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
 import { CacheStore } from '../storage/cache-store.js';
-import { type EncodedRequest, type QueuedRequest, Transport } from '../storage/transport.js';
+import { ConnectionLostError, type EncodedRequest, type QueuedRequest, Transport, type WaitingBatch } from '../storage/transport.js';
 import { Tracing } from '../tracing/tracing.service.js';
 import type { Batch } from './batch-definition.js';
 import { BatchRunner } from './batch-runner.service.js';
@@ -15,7 +15,8 @@ import { Outbox } from './outbox.js';
 import { PendingRequests } from './pending-requests.js';
 import { RunningWork } from './running-work.js';
 
-export const DEFAULT_TIMEOUT_MS = 30_000;
+/** The wait before a query is sent again. */
+const RETRY_MS = 200;
 
 /** One client's request, before it is queued. */
 export type ClientRequest = Omit<QueuedRequest, 'id' | 'replyTo' | 'trace'>;
@@ -44,12 +45,15 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
 
   async onModuleInit(): Promise<void> {
     try {
-      await this.transport.connect(({ ids, message, trace }) => {
-        // Decoded for each client, so none can change the data of another.
-        for (const id of ids) {
-          this.pending.settle(id, decodeResult(message), trace);
-        }
-      });
+      await this.transport.connect(
+        ({ ids, message, trace }) => {
+          // Decoded for each client, so none can change the data of another.
+          for (const id of ids) {
+            this.pending.settle(id, decodeResult(message), trace);
+          }
+        },
+        () => this.pending.askAllAgain(),
+      );
     } catch (error) {
       this.transport.close();
       throw error;
@@ -94,15 +98,19 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
         id,
         trace: wait?.trace,
       });
-      this.outbox.add(
-        batch.name,
-        encoded,
-        (requests) => void this.send(batch, requests),
-      );
+      this.addToOutbox(batch, encoded);
     } catch (error) {
       this.pending.settle(id, { error: toError(error) });
     }
     return result;
+  }
+
+  private addToOutbox(batch: Batch, request: EncodedRequest): void {
+    this.outbox.add(
+      batch.name,
+      request,
+      (requests) => this.send(batch, requests),
+    );
   }
 
   private toLifetimeMs({ maxWaitMs }: Batch): number {
@@ -119,15 +127,27 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
     };
   }
 
-  private async send(batch: Batch, requests: EncodedRequest[]): Promise<void> {
-    await this.transport.whenReady();
-    // While Redis was away, clients got an error and may have tried again.
+  private send(batch: Batch, requests: EncodedRequest[]): void {
+    // The others got an error already, and may have tried again.
     const waiting = requests.filter(({ id }) => this.pending.has(id));
-    if (waiting.length > 0) this.work.add(this.enqueue(batch, waiting));
+    if (waiting.length === 0) return;
+    if (this.transport.isReady) {
+      this.work.add(this.enqueue(batch, waiting));
+      return;
+    }
+    for (const request of waiting) {
+      this.pending.setAskAgain(request.id, () => this.addToOutbox(batch, request));
+    }
   }
 
   private async enqueue(batch: Batch, requests: EncodedRequest[]): Promise<void> {
-    const { name, maxWaitMs, maxBatchWeight } = batch;
+    const { name, maxWaitMs, maxBatchWeight, repeatable } = batch;
+    const repeats = (repeatable ? requests : []).map((request) => ({
+      id: request.id,
+      askAgain: () => this.addToOutbox(batch, request),
+    }));
+    // Before it is sent: it can take long until a lost connection is an error.
+    for (const { id, askAgain } of repeats) this.pending.setAskAgain(id, askAgain);
     try {
       const { fullBatches, waiting } = await this.transport.enqueue(
         name,
@@ -137,24 +157,30 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
       for (const full of fullBatches) this.execute(batch, full);
       if (!waiting) return;
 
-      const flush = () => this.work.add(this.flush(batch, waiting.batchId));
+      const flush = () => this.work.add(this.flush(batch, waiting));
       // The server that started the batch runs it. The others only make sure
       // that it runs if that server goes away.
-      if (waiting.isFirst) this.timers.set(name, maxWaitMs, flush);
-      else this.timers.setIfNone(name, maxWaitMs + BACKUP_MS, flush);
+      if (waiting.isFirst) this.timers.set(waiting.place, maxWaitMs, flush);
+      else this.timers.setIfNone(waiting.place, maxWaitMs + BACKUP_MS, flush);
     } catch (cause) {
+      if (repeatable && cause instanceof ConnectionLostError) {
+        setTimeout(() => {
+          for (const { id, askAgain } of repeats) this.pending.askAgain(id, askAgain);
+        }, RETRY_MS);
+        return;
+      }
       const error = toError(cause);
       for (const { id } of requests) this.pending.settle(id, { error });
     }
   }
 
-  private async flush(batch: Batch, batchId: string): Promise<void> {
+  private async flush(batch: Batch, waiting: WaitingBatch): Promise<void> {
     const { name, maxWaitMs } = batch;
     let nextMs = 0;
     try {
       const { requests, remainingMs } = await this.transport.take(
         name,
-        batchId,
+        waiting.batchId,
         maxWaitMs,
       );
       if (requests.length > 0) this.execute(batch, requests);
@@ -165,11 +191,11 @@ export class BatchService implements OnModuleInit, OnApplicationShutdown {
       // The batch still waits in Redis, if its clients do.
       if (this.pending.size > 0) nextMs = BACKUP_MS;
     }
-    if (nextMs > 0) {
+    if (nextMs > 0 && !this.isStopping) {
       this.timers.setIfNone(
-        name,
+        waiting.place,
         nextMs + BACKUP_MS,
-        () => this.work.add(this.flush(batch, batchId)),
+        () => this.work.add(this.flush(batch, waiting)),
       );
     }
   }

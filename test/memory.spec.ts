@@ -19,7 +19,7 @@ describe('the cache in memory', () => {
 
   it('forgets a value when its time is up', async () => {
     const cache = new MemoryCache();
-    await cache.write('q', [{ key: 'short', message: 'a', ttlMs: 30 }, entryOf('long')]);
+    await cache.write('q', [{ key: 'short', message: 'a', ttlMs: 30 }, entryOf('long')], performance.now());
     expect(await keysIn(cache, ['short', 'long'])).toEqual(['short', 'long']);
     await sleep(40);
     expect(await keysIn(cache, ['short', 'long'])).toEqual(['long']);
@@ -27,9 +27,9 @@ describe('the cache in memory', () => {
 
   it('removes what was not used for the longest time when it is full', async () => {
     const cache = new MemoryCache(3_000);
-    await cache.write('q', [entryOf('a'), entryOf('b'), entryOf('c')]);
+    await cache.write('q', [entryOf('a'), entryOf('b'), entryOf('c')], performance.now());
     await keysIn(cache, ['a']);
-    await cache.write('q', [entryOf('d')]);
+    await cache.write('q', [entryOf('d')], performance.now());
     const kept = await keysIn(cache, ['a', 'b', 'c', 'd']);
     expect(kept).toEqual(['a', 'd']);
   });
@@ -37,20 +37,20 @@ describe('the cache in memory', () => {
   it('counts a value that is written again once', async () => {
     const cache = new MemoryCache(3_000);
     for (let round = 0; round < 10; round++) {
-      await cache.write('q', [entryOf('a'), entryOf('b')]);
+      await cache.write('q', [entryOf('a'), entryOf('b')], performance.now());
     }
     expect(await keysIn(cache, ['a', 'b'])).toEqual(['a', 'b']);
   });
 
   it('keeps the others when a value is too big', async () => {
     const cache = new MemoryCache(3_000);
-    await cache.write('q', [entryOf('a'), entryOf('big', 'x'.repeat(3_000))]);
+    await cache.write('q', [entryOf('a'), entryOf('big', 'x'.repeat(3_000))], performance.now());
     expect(await keysIn(cache, ['a', 'big'])).toEqual(['a']);
   });
 
   it('deletes keys in the namespaces it is given', async () => {
     const cache = new MemoryCache();
-    for (const namespace of ['q', 'other']) await cache.write(namespace, [entryOf('a'), entryOf('b')]);
+    for (const namespace of ['q', 'other']) await cache.write(namespace, [entryOf('a'), entryOf('b')], performance.now());
     await cache.delete(['q'], ['a']);
     expect(await keysIn(cache, ['a', 'b'])).toEqual(['b']);
     expect((await cache.read('other', ['a'], same)).size).toBe(1);

@@ -59,8 +59,8 @@ Keep keys simple: the fewer arguments they contain, the less you have to clear.
 - **Clear before you return** the result of the mutation. Then the next query already gets new data.
 - **You need your own key.** Data cached with the default key can't be cleared, it stays until its time is over.
 
-<Callout kind="warning" title="A small gap remains">
+<Callout kind="warning" title="Save first, then clear">
 
-If a query is loading old data at the very moment you clear, it can store that old data again. It then stays until its time is over, so choose cache times you can live with.
+A query that is loading old data while you clear can't store it in the cache any more. This only works when the new data is already saved at that point. If your queries read from a copy of the database that is a bit behind, they can still load and cache old data.
 
 </Callout>

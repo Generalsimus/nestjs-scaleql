@@ -27,6 +27,7 @@ export function batchMethod(target: object, propertyKey: string | symbol, descri
     maxWaitMs: options.maxWaitMs ?? 20,
     maxBatchWeight: options.maxBatchWeight ?? 100,
     weight: options.weight ?? (() => 1),
+    repeatable: options.repeatable ?? false,
     alwaysPerUser: options.alwaysPerUser ?? false,
   };
   const name = toBatchName(target, methodName);

@@ -16,7 +16,7 @@ A batch runs as soon as one of these happens:
 - **Its time is up.** A request never waits longer than `maxWaitMs` for its batch to start.
 - **It is full.** When the waiting requests reach `maxBatchWeight`, the batch runs at once. Every request counts as 1, unless you set its [`weight`](/guide/queries#limit-the-size-of-a-batch).
 
-Only one server runs each batch. Taking the requests out of Redis is a single atomic step, so no request runs twice.
+Only one server runs each batch. Taking the requests out of Redis is a single atomic step, so two servers never run the same request.
 
 ## Merging and caching are different
 
@@ -36,6 +36,8 @@ Both use the [request key](/guide/keys) to see whether two requests are the same
 The queue is in Redis, not in the memory of a server. Requests from different servers land in the same batch. The server that runs the batch sends each answer back to the server whose client is waiting. With [tracing](/guide/tracing), you can follow a request through all of this.
 
 The server that started a batch also runs it when its time is up. If it stops **before** that, another server with a waiting request runs the batch. If it crashes **while** running a batch, those requests are lost: the clients get an error after `timeoutMs`. They are not tried again, because running a mutation twice could be worse.
+
+If the connection to **Redis** is lost, requests can get lost with it. The package then sends the queries that still wait again, so their clients get an answer as soon as Redis is back. A query can run twice that way, so it should only read data. Mutations are never sent twice.
 
 ## What travels through Redis
 

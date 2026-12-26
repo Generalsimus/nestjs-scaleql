@@ -73,6 +73,7 @@ export function BatchQuery<TArgs>(returnType: ReturnTypeFunc, argsType: () => Ty
       maxBatchWeight,
       weight,
       key,
+      repeatable: true,
       checkData: (data) => checkData(name, returnType, data),
       ...toCacheDefinition(name, { cacheTtlMs, errorTtlMs, itemCache }),
     });

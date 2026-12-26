@@ -1,7 +1,11 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
+import { ReplyError } from 'ioredis';
 import type { BatchRedisOptions } from '../batch-module.options.js';
 import { toError } from '../serialization/to-error.js';
 import { addressOf, createClient, type RedisClient, SOCKET_TIMEOUT_MS } from './create-client.js';
+
+const RETRY_MS = 200;
 
 /** This server's two Redis connections, and the names of our Redis keys. */
 export class RedisConnections {
@@ -10,6 +14,7 @@ export class RedisConnections {
   readonly replies: RedisClient;
   private readonly logger = new Logger(RedisConnections.name);
   private reconnected?: Promise<void>;
+  private isClosed = false;
 
   constructor(
     redis: BatchRedisOptions,
@@ -31,6 +36,36 @@ export class RedisConnections {
     }
   }
 
+  /** Throws when Redis stays away, or at once when it refuses the login. */
+  async connect(forMs: number): Promise<void> {
+    const endAt = performance.now() + forMs;
+    await Promise.all([this.commands, this.replies].map(async (client) => {
+      for (;;) {
+        try {
+          await client.ping();
+          return;
+        } catch (error) {
+          if (error instanceof ReplyError || this.isClosed || performance.now() > endAt) throw error;
+          await sleep(RETRY_MS);
+        }
+      }
+    }));
+  }
+
+  /** Calls back when both connections are there again after one was lost. */
+  onReconnect(callback: () => void): void {
+    for (const client of [this.commands, this.replies]) {
+      client.on('ready', () => {
+        if (this.areBothReady) callback();
+      });
+    }
+  }
+
+  /** Then requests can be sent, and answers of other servers arrive. */
+  get areBothReady(): boolean {
+    return this.isReady && this.replies.status === 'ready';
+  }
+
   get isReady(): boolean {
     return this.commands.status === 'ready';
   }
@@ -49,6 +84,7 @@ export class RedisConnections {
 
   /** Called when the last batch is done, so not by a hook of its own. */
   close(): void {
+    this.isClosed = true;
     this.commands.disconnect();
     this.replies.disconnect();
   }

@@ -1,4 +1,3 @@
-import { type AddressInfo, connect, createServer } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Resolver } from '@nestjs/graphql';
 import { Redis } from 'ioredis';
@@ -7,6 +6,7 @@ import { RedisConnections } from '../src/redis/redis-connections.js';
 import { Transport } from '../src/storage/transport.js';
 import { BatchMutation, BatchQuery, type BatchRequest } from '../src/index.js';
 import { ModeArgs, newPrefix, redisOptions, redisUrl, startApp } from './support/start-app.js';
+import { RedisProxy } from './support/redis-proxy.js';
 
 const redis = new Redis(redisUrl);
 afterAll(() => redis.disconnect());
@@ -206,28 +206,15 @@ describe('several servers', () => {
         return requests.map(({ key }) => ({ key, data: ['ok'] }));
       }
     }
-    const { hostname, port } = new URL(redisUrl);
-    const lateRedis = createServer((client) => {
-      const server = connect(Number(port), hostname);
-      client.pipe(server).pipe(client);
-      client.on('error', () => server.destroy());
-      server.on('error', () => client.destroy());
-    });
-    const listen = (on: number) => new Promise<void>((resolve) => lateRedis.listen(on, '127.0.0.1', resolve));
-    await listen(0);
-    const { port: latePort } = lateRedis.address() as AddressInfo;
-    await new Promise((resolve) => lateRedis.close(resolve));
-
-    const url = new URL(redisUrl);
-    url.host = `127.0.0.1:${latePort}`;
-    const starting = startApp([EarlyResolver], {
-      redis: { ...redisOptions, url: url.href },
-    });
+    const proxy = new RedisProxy();
+    await proxy.open();
+    await proxy.close();
+    const starting = startApp([EarlyResolver], { redis: proxy.options });
     await sleep(500);
-    await listen(latePort);
+    await proxy.open();
     const { ask } = await starting;
     expect(await ask('{ early(mode: "a") }')).toEqual(['ok']);
-    lateRedis.close();
+    await proxy.close();
   });
 
   it('does not wait long for a slow cache', async () => {

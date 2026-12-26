@@ -35,6 +35,13 @@ With `cluster`, only the settings for the address, login, TLS, `connectionName`,
 
 With `false`, everything stays in the memory of the server. Use it only for an app on one server. See [Run without Redis](/guide/memory).
 
+### `fallback`
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+With `true`, requests also run while Redis is away: each server continues with its own batches in memory, without the cache. Your database then gets more work. Not used with `redis: false`. See [When Redis is down](/guide/outages).
+
 ### `user`
 
 - **Type:** `(graphqlContext) => BatchUser | null | undefined`

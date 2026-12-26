@@ -31,6 +31,15 @@ export interface BatchModuleOptions {
   redis: BatchRedisOptions | false;
 
   /**
+   * With true, requests also run while Redis is away: each server then runs its
+   * own batches in memory, without the cache. The database gets more work. Not
+   * used with `redis: false`. Default: false, requests wait for Redis.
+   *
+   * @see https://generalsimus.github.io/nestjs-scaleql/guide/outages
+   */
+  fallback?: boolean;
+
+  /**
    * Start of every Redis key. Give each app its own when several apps share one
    * Redis, or they could take each other's requests. Default: `nestjs-scaleql`.
    */
@@ -66,3 +75,6 @@ export interface BatchModuleAsyncOptions extends Pick<ModuleMetadata, 'imports'>
 }
 
 export const BATCH_MODULE_OPTIONS = Symbol('BATCH_MODULE_OPTIONS');
+
+/** Of `timeoutMs`. */
+export const DEFAULT_TIMEOUT_MS = 30_000;

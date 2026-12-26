@@ -44,7 +44,14 @@ export interface EnqueueLimits {
 export interface EnqueueResult {
   fullBatches: QueuedRequest[][];
   /** The batch in which the last request waits. */
-  waiting?: { batchId: string; isFirst: boolean };
+  waiting?: WaitingBatch;
+}
+
+export interface WaitingBatch {
+  batchId: string;
+  isFirst: boolean;
+  /** Where it waits. One place holds one batch at a time. */
+  place: string;
 }
 
 export interface TakeResult {
@@ -53,20 +60,26 @@ export interface TakeResult {
   remainingMs: number;
 }
 
+/** Nobody knows whether the request arrived, so it may still run. */
+export class ConnectionLostError extends Error {}
+
 /** Holds the queues, and moves requests and replies between servers. */
 export abstract class Transport {
   /** Where the replies to this server's requests go. */
-  protected abstract readonly replyTo: string;
+  abstract readonly replyTo: string;
 
-  /** Calls `onReply` for every reply to this server's requests. */
-  abstract connect(onReply: (reply: Reply) => void): Promise<void>;
+  /**
+   * Calls `onReply` for every reply to this server's requests, and `onReady` when
+   * requests can be sent again. Those that were sent before it can be lost.
+   */
+  abstract connect(onReply: (reply: Reply) => void, onReady: () => void): Promise<void>;
 
   abstract close(): void;
 
-  /** Resolves when requests can be sent. */
-  abstract whenReady(): Promise<void>;
+  /** Whether requests can be sent now. */
+  abstract get isReady(): boolean;
 
-  /** Adds requests. Returns the batches they filled and where the last waits. */
+  /** Adds requests. Throws a ConnectionLostError if they may be lost. Returns the batches they filled and where the last waits. */
   abstract enqueue(queue: string, requests: EncodedRequest[], limits: EnqueueLimits): Promise<EnqueueResult>;
 
   /** Takes the waiting batch if it is `batchId` or older than `maxWaitMs`. */

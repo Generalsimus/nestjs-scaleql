@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Context, Tracer } from '@opentelemetry/api';
-import type { BatchResult } from '../batching/execute-batch.js';
+import type { BatchResult } from '../batching/batch-definition.js';
 import type { QueuedRequest } from '../storage/transport.js';
 import type { OpenTelemetry } from './load-open-telemetry.js';
 import { isRecorded, toSpanContext, type TraceContext } from './trace-context.js';

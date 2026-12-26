@@ -332,6 +332,7 @@ Global, so import it once. `forRootAsync({ imports, inject, useFactory })` takes
 | `redis`      | required           | `{ url }` or any [ioredis option](https://redis.github.io/ioredis/index.html#RedisOptions). Add `cluster: true` for a cluster. `false` uses the memory of one server |
 | `user`       | no users           | `(graphqlContext) => user`. Runs after your guards                                                                            |
 | `prefix`     | `'nestjs-scaleql'` | Start of every Redis key. Apps that share a Redis need different ones                                                         |
+| `fallback`   | `false`            | With `true`, each server continues in memory while Redis is down                                                              |
 | `timeoutMs`  | `30000`            | How long a request waits for its result                                                                                       |
 | `errorTtlMs` | `0`                | How long to keep errors that a query with `cacheTtlMs` returns. A number or `(error) => number`                               |
 
@@ -376,7 +377,7 @@ await clearCacheMany(bookKey, [[1], [2], [3]]);
 
 ## Good to know
 
-- **Redis has to be up.** Batched queries and mutations fail while it is down, and work again when it is back. With `redis: false` there is no Redis, but servers then share nothing.
+- **Redis has to be up.** While it is down, batched queries and mutations wait for it, and fail after `timeoutMs` (30 seconds by default). With `fallback: true`, each server runs them in its own memory instead. With `redis: false` there is no Redis, but servers then share nothing.
 - **If a server crashes** while it runs a batch, those clients get an error after `timeoutMs`. Nothing runs a second time.
 - **After a timeout, a mutation may still have run.** Check before you send it again.
 - **Call `app.enableShutdownHooks()`**, so a server that is stopped finishes its batches first.

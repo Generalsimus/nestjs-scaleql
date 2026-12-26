@@ -22,6 +22,8 @@ describe('a query for a single element', () => {
   class SingleResolver {
     @BatchQuery(() => Book, () => ModeArgs, {
       nullable: true,
+      // Enough for all requests of a test to join one batch on a busy computer.
+      maxWaitMs: 300,
       cacheTtlMs: ({ mode }) => (mode === 'cached' ? 5_000 : 0),
     })
     book(requests: BatchRequest<ModeArgs>[]) {

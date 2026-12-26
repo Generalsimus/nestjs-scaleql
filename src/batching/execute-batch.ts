@@ -1,13 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import type { BatchRequest, BatchResponse } from '../batch.types.js';
-import type { Result } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
-import type { Batch } from './batch-definition.js';
-
-export interface BatchResult extends Result {
-  /** The error was not returned for this request: the method itself failed. */
-  isFailure?: boolean;
-}
+import type { Batch, BatchResult } from './batch-definition.js';
 
 /**
  * Runs the method once, with requests that have the same key merged. The result

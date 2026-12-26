@@ -1,4 +1,4 @@
-import { type CacheEntry, CacheStore } from '../storage/cache-store.js';
+import { type CacheEntry, CacheStore, CLEARED, REMEMBER_CLEARED_MS } from '../storage/cache-store.js';
 
 interface StoredValue {
   message: string;
@@ -36,6 +36,7 @@ export class MemoryCache extends CacheStore {
         this.remove(name);
         continue;
       }
+      if (value.message === CLEARED) continue;
       // Moves it to the end.
       this.values.delete(name);
       this.values.set(name, value);
@@ -44,24 +45,34 @@ export class MemoryCache extends CacheStore {
     return found;
   }
 
-  async write(namespace: string, entries: CacheEntry[]): Promise<void> {
-    const now = performance.now();
+  async write(namespace: string, entries: CacheEntry[], startedAt: number): Promise<void> {
+    if (performance.now() - startedAt >= REMEMBER_CLEARED_MS) return;
     for (const { key, message, ttlMs } of entries) {
       const name = toName(namespace, key);
-      this.remove(name);
-      const size = name.length + message.length + ENTRY_SIZE;
-      // It would push out everything else.
-      if (size > this.maxSize) continue;
-      this.values.set(name, { message, expiresAt: now + ttlMs, size });
-      this.size += size;
+      if (!this.wasCleared(name, startedAt)) this.set(name, message, ttlMs);
     }
     this.makeRoom();
   }
 
   async delete(namespaces: string[], keys: string[]): Promise<void> {
     for (const namespace of namespaces) {
-      for (const key of keys) this.remove(toName(namespace, key));
+      for (const key of keys) this.set(toName(namespace, key), CLEARED, REMEMBER_CLEARED_MS);
     }
+    this.makeRoom();
+  }
+
+  private wasCleared(name: string, since: number): boolean {
+    const value = this.values.get(name);
+    return value?.message === CLEARED && value.expiresAt - REMEMBER_CLEARED_MS >= since;
+  }
+
+  private set(name: string, message: string, ttlMs: number): void {
+    this.remove(name);
+    const size = name.length + message.length + ENTRY_SIZE;
+    // It would push out everything else.
+    if (size > this.maxSize) return;
+    this.values.set(name, { message, expiresAt: performance.now() + ttlMs, size });
+    this.size += size;
   }
 
   /**

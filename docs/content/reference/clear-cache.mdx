@@ -48,7 +48,15 @@ An empty list does nothing.
 
 ## Good to know
 
-Both work anywhere in your app while it is running. They return a promise. If Redis is down, they wait for it to come back, and throw when that takes too long or the command fails. Old data may then still be in the cache.
+Both work anywhere in your app while it is running. They return a promise. If Redis can't be reached, they throw after a few seconds. Old data may then still be in the cache. With [`fallback`](/guide/outages), they don't throw: the cache is cleared when Redis is back.
+
+In a mutation, the data is already saved when you clear the cache. If the client should not get an error then, catch it:
+
+```ts
+await clearCache(bookKey, 1).catch((error) => this.logger.error(error));
+```
+
+The other clients can then get the old book until its `cacheTtlMs` is over.
 
 If a query has an `itemCache`, its outer `key` caches nothing. Pass the function in `itemCache.key`.
 

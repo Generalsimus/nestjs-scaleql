@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
 import { ReplyError } from 'ioredis';
-import { type EncodedRequest, type EnqueueLimits, type EnqueueResult, type Reply, type TakeResult, Transport } from '../storage/transport.js';
+import { ConnectionLostError, type EncodedRequest, type EnqueueLimits, type EnqueueResult, type Reply, type TakeResult, Transport } from '../storage/transport.js';
 import { ENQUEUE, REPLY, TAKE } from './queue-scripts.js';
 import { RedisConnections } from './redis-connections.js';
 
@@ -19,13 +19,15 @@ const MAX_BLOCK_SECONDS = 2;
 const READERS = 8;
 
 const RETRY_MS = 200;
-const REPLY_ATTEMPTS = 5;
+
+/** How long an app that starts waits for a Redis that isn't there yet. */
+const START_MS = 30_000;
 
 /** Moves requests and replies between servers through Redis. */
 export class RedisTransport extends Transport {
   private readonly logger = new Logger(RedisTransport.name);
   /** A Redis list. */
-  protected readonly replyTo: string;
+  readonly replyTo: string;
   private onReply: (reply: Reply) => void = () => {};
   private isClosed = false;
 
@@ -34,11 +36,11 @@ export class RedisTransport extends Transport {
     this.replyTo = connections.key('replies', randomUUID());
   }
 
-  /** Waits for a Redis that starts later than the app. */
-  async connect(onReply: (reply: Reply) => void): Promise<void> {
+  /** Waits up to `forMs` for a Redis that starts later than the app. */
+  async connect(onReply: (reply: Reply) => void, onReady: () => void, forMs = START_MS): Promise<void> {
     this.onReply = onReply;
-    const { commands, replies } = this.connections;
-    await Promise.all([commands.ping(), replies.ping()]);
+    this.connections.onReconnect(onReady);
+    await this.connections.connect(forMs);
     for (let reader = 0; reader < READERS; reader++) void this.readReplies();
   }
 
@@ -47,25 +49,33 @@ export class RedisTransport extends Transport {
     this.connections.close();
   }
 
-  async whenReady(): Promise<void> {
-    await this.connections.whenReady();
+  get isReady(): boolean {
+    return this.connections.isReady;
   }
 
   async enqueue(queue: string, requests: EncodedRequest[], limits: EnqueueLimits): Promise<EnqueueResult> {
-    const [fullBatches, batchId, isFirst] = (await ENQUEUE.run(
+    const place = this.queueKey(queue);
+    const sent = ENQUEUE.run(
       this.connections.commands,
-      this.queueKey(queue),
+      place,
       limits.maxBatchWeight,
       limits.expireMs,
       ...requests.flatMap(({ weight, message }) => [weight, message]),
-    )) as [string[][], string, number];
+    );
+    const [fullBatches, batchId, isFirst] = (await sent.catch((cause) => {
+      // Otherwise Redis answered, so the requests are not in the queue.
+      if (cause instanceof ReplyError) throw cause;
+      throw new ConnectionLostError(`${queue}: lost the connection to Redis, the request may still have run`, { cause });
+    })) as [string[][], string, number];
     return {
       fullBatches: fullBatches.map((messages) => this.decodeRequests(messages)),
-      waiting: batchId ? { batchId, isFirst: isFirst === 1 } : undefined,
+      waiting: batchId ? { batchId, isFirst: isFirst === 1, place } : undefined,
     };
   }
 
   async take(queue: string, batchId: string, maxWaitMs: number): Promise<TakeResult> {
+    // Looks again later. Waiting here would keep a server from stopping.
+    if (!this.connections.isReady) return { requests: [], remainingMs: RETRY_MS };
     const [requests, remainingMs] = (await TAKE.run(
       this.connections.commands,
       this.queueKey(queue),
@@ -75,19 +85,24 @@ export class RedisTransport extends Transport {
     return { requests: this.decodeRequests(requests), remainingMs };
   }
 
-  /** Tries again when the connection is lost: a reply that arrives twice does no harm. */
+  /**
+   * Tries until it works, or until nobody waits for it any more. A reply that
+   * arrives twice does no harm.
+   */
   async reply(replyTo: string, replies: Reply[], expireMs: number): Promise<void> {
     if (replyTo === this.replyTo) {
       replies.forEach(this.onReply);
       return;
     }
     const message = JSON.stringify(replies);
-    for (let attempt = 1; ; attempt++) {
+    const endAt = performance.now() + expireMs;
+    for (;;) {
+      await this.connections.whenReady();
       try {
         await REPLY.run(this.connections.commands, replyTo, message, expireMs);
         return;
       } catch (error) {
-        if (attempt === REPLY_ATTEMPTS || this.isClosed) throw error;
+        if (this.isClosed || performance.now() > endAt) throw error;
         await sleep(RETRY_MS);
       }
     }

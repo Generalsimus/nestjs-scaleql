@@ -3,7 +3,7 @@ import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchErrorTtlFunction } from '../batch.types.js';
 import { encodeResult } from '../serialization/result.js';
 import { toError } from '../serialization/to-error.js';
-import type { BatchResult } from './execute-batch.js';
+import type { BatchResult } from './batch-definition.js';
 
 /** A result, ready to send to the clients and to cache. */
 export interface Answer {

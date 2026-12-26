@@ -7,6 +7,8 @@ interface PendingRequest {
   reject: (error: Error) => void;
   timeout: NodeJS.Timeout;
   wait?: TracedSpan;
+  /** Sends the request when Redis is back. Set if it was not sent, or may run again. */
+  askAgain?: () => void;
 }
 
 /** The client requests this server is holding until their replies arrive. */
@@ -37,6 +39,27 @@ export class PendingRequests {
       this.requests.set(id, { resolve, reject, timeout, wait });
     });
     return { id, result };
+  }
+
+  /** Kept only here, so it is gone when the client gives up. */
+  setAskAgain(id: number, askAgain: () => void): void {
+    const request = this.requests.get(id);
+    if (request) request.askAgain = askAgain;
+  }
+
+  /** Does nothing when the request was sent again since `setAskAgain`. */
+  askAgain(id: number, askAgain: () => void): void {
+    const request = this.requests.get(id);
+    if (request?.askAgain !== askAgain) return;
+    request.askAgain = undefined;
+    askAgain();
+  }
+
+  /** For when Redis is back. The first answer counts, if a request was not lost after all. */
+  askAllAgain(): void {
+    for (const [id, { askAgain }] of this.requests) {
+      if (askAgain) this.askAgain(id, askAgain);
+    }
   }
 
   /** Ignores replies that arrive after the timeout. */

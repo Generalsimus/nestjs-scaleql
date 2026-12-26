@@ -25,7 +25,7 @@ All of these passed our tests: Redis 5, 6.2, 7 and 8, Valkey 7.2 to 9.1, and Val
 If your Redis user has limited rights, it needs these, with your own `prefix`:
 
 ```
-~nestjs-scaleql:* +eval +evalsha +lrange +lset +rpush +blpop +del +pexpire +time +get +set +info +ping
+~nestjs-scaleql:* +eval +evalsha +lrange +lset +rpush +blpop +del +pexpire +pttl +time +get +set +info +ping
 ```
 
 A cluster also needs `+cluster`.
@@ -34,8 +34,8 @@ A cluster also needs `+cluster`.
 
 | Limit | What it means for you |
 | --- | --- |
-| A crash loses the running batch | Its clients get an error after `timeoutMs`, 30 seconds by default. Nothing is tried again. |
-| Redis is required | Batched queries and mutations fail while it is down. A server that starts before Redis waits for it. Only an app on one server can [run without it](/guide/memory). |
+| A crash loses the running batch | Its clients get an error after `timeoutMs`, 30 seconds by default. A batch is not tried again when its server crashes. |
+| Redis is needed | While it is down, requests wait for it, and fail after `timeoutMs`. With [`fallback`](/guide/outages), they run in the memory of each server instead. A mutation that was on its way fails in both cases, because it may have run already. |
 | Overlapping lists load twice | `[1, 2]` and `[2, 3]` in one batch both contain `2`. Remove duplicates in your method. |
 | A batch is held in memory | All answers of a batch are loaded, sent and cached together. See `weight` above for big answers. |
 | One queue for each method | All requests of one method go through one Redis server, also in a cluster. In our test on one PC, a single Redis took more than 100,000 small requests per second. |

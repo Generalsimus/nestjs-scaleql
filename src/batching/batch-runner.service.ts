@@ -29,6 +29,7 @@ export class BatchRunner {
   /** Never fails. The servers have `expireMs` to fetch their answers. */
   async run(batch: Batch, requests: QueuedRequest[], expireMs: number): Promise<void> {
     const { name, hook } = batch;
+    const startedAt = performance.now();
     try {
       const afterRun = hook?.(requests);
       const { results, trace } = await this.tracing.runBatch(
@@ -47,7 +48,7 @@ export class BatchRunner {
         );
       }
       // Before the clients get their answers, so their next request finds them.
-      await this.cacheAnswers(name, answers);
+      await this.cacheAnswers(name, answers, startedAt);
       await afterRun?.(results);
 
       await Promise.all([...toReplies(requests, answers, trace)].map(([server, replies]) => this.transport.reply(server, [...replies.values()], expireMs)));
@@ -56,9 +57,9 @@ export class BatchRunner {
     }
   }
 
-  private async cacheAnswers(name: string, answers: Map<string, Answer>): Promise<void> {
+  private async cacheAnswers(name: string, answers: Map<string, Answer>, startedAt: number): Promise<void> {
     const entries = [...answers].filter(([, { ttlMs }]) => ttlMs > 0).map(([key, answer]) => ({ key, ...answer }));
-    await this.cache.write(responseNamespace(name), entries);
+    await this.cache.write(responseNamespace(name), entries, startedAt);
   }
 }
 

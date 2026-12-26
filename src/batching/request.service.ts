@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchUser } from '../batch.types.js';
-import { ItemCacheService, splitArgs, toArgs } from '../caching/item-cache.service.js';
+import { splitArgs, toArgs } from '../caching/elements.js';
+import { ItemCacheService } from '../caching/item-cache.service.js';
 import { hash } from '../serialization/hash.js';
 import { dataUser, isForEveryone, type KeyOfUser } from '../users/data-user.js';
 import { RequestUserService } from '../users/request-user.service.js';
@@ -32,7 +33,7 @@ export class RequestService {
           cacheTtlMs: 0,
         },
       );
-      return this.items.run(batch, itemCache, toArgs(args), user, ask);
+      return this.items.run(name, itemCache, toArgs(args), user, ask);
     }
 
     const key = toKey(batch, args, user);

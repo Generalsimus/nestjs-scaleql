@@ -1,5 +1,5 @@
 import type { KeyFunction } from '../batch.types.js';
-import type { ItemCacheDefinition } from '../caching/item-cache.service.js';
+import type { ItemCacheDefinition } from '../caching/elements.js';
 import type { ListArg } from './list-arg.js';
 
 type ElementOf<TList> = NonNullable<TList> extends readonly (infer TElement)[] ? TElement : never;

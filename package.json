@@ -46,7 +46,7 @@
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
     "test": "vitest run",
-    "test:memory": "MEMORY=true vitest run --exclude test/servers.spec.ts",
+    "test:memory": "MEMORY=true vitest run --exclude test/servers.spec.ts --exclude test/outages.spec.ts --exclude test/fallback.spec.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src test",
     "test:cluster": "REDIS_CLUSTER=true REDIS_URL=redis://127.0.0.1:7101 vitest run"

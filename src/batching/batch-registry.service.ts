@@ -1,11 +1,10 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { assertWholeNumber, MAX_TIMER_MS } from '../assert-whole-number.js';
-import { BATCH_MODULE_OPTIONS, type BatchModuleOptions } from '../batch-module.options.js';
+import { BATCH_MODULE_OPTIONS, type BatchModuleOptions, DEFAULT_TIMEOUT_MS } from '../batch-module.options.js';
 import { CacheCleaner } from '../caching/cache-cleaner.service.js';
 import { itemNamespace, responseNamespace } from '../caching/namespaces.js';
 import { type BatchDefinition, getBatchDefinition, toBatchName } from './batch-definition.js';
-import { DEFAULT_TIMEOUT_MS } from './batch.service.js';
 
 /** Finds and checks all batch methods of the app when it starts. */
 @Injectable()

@@ -1,41 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { assertWholeNumber } from '../assert-whole-number.js';
 import type { BatchUser } from '../batch.types.js';
-import type { Batch, BatchHook } from '../batching/batch-definition.js';
+import type { BatchHook } from '../batching/batch-definition.js';
 import { mergeByKey } from '../batching/execute-batch.js';
-import { decode, encode } from '../serialization/codec.js';
-import { hash } from '../serialization/hash.js';
+import { decode } from '../serialization/codec.js';
 import { toError } from '../serialization/to-error.js';
 import { type CacheEntry, CacheStore } from '../storage/cache-store.js';
-import { scopeKey } from '../users/scope-key.js';
+import { type Args, type Element, groupItems, type ItemCacheDefinition, type Items, toArgs, toElements, toEntries } from './elements.js';
 import { itemNamespace } from './namespaces.js';
 
-export type Args = Record<string, unknown>;
-
-/** How to split a request into elements that are cached separately. */
-export interface ItemCacheDefinition {
-  /** Name of the arg that holds the elements. */
-  listArg: string;
-  /** The element that a returned item belongs to. */
-  matchBy: (item: unknown) => unknown;
-  /** The developer's own. It and `ttlMs` get the args without the list. */
-  key?: (element: unknown, otherArgs: Args, user: BatchUser | null) => string;
-  ttlMs: (element: unknown, otherArgs: Args) => number;
-}
-
-/** An element of the list, and where its items are in the cache. */
-interface Element {
-  /** Equal for equal elements. */
-  id: string;
-  value: unknown;
-  key: string;
-  /** 0 when it is not cached. */
-  ttlMs: number;
-}
-
-type Items = Map<string, unknown[]>;
-
-/** Answers elements from Redis and asks only for the missing ones. */
+/** Answers elements from the cache and asks only for the missing ones. */
 @Injectable()
 export class ItemCacheService {
   private readonly logger = new Logger(ItemCacheService.name);
@@ -43,7 +16,7 @@ export class ItemCacheService {
   constructor(@Inject(CacheStore) private readonly cache: CacheStore) {}
 
   /** `ask` sends a request to the next batch, with the hook of `writeItems`. */
-  async run({ name }: Batch, definition: ItemCacheDefinition, args: Args, user: BatchUser | null, ask: (args: Args) => Promise<unknown>): Promise<unknown> {
+  async run(name: string, definition: ItemCacheDefinition, args: Args, user: BatchUser | null, ask: (args: Args) => Promise<unknown>): Promise<unknown> {
     const elements = toElements(name, definition, args, user);
     // Nothing to look up, but the method may still have an answer.
     if (elements.length === 0) return ask(args);
@@ -67,6 +40,7 @@ export class ItemCacheService {
    */
   writeItems(name: string, definition: ItemCacheDefinition): BatchHook {
     return (requests) => {
+      const startedAt = performance.now();
       const elementsByKey = new Map<string, Element[]>();
       for (const { key, args, user } of mergeByKey(requests).values()) {
         this.logFailure(
@@ -88,7 +62,7 @@ export class ItemCacheService {
             () => entries.push(...toEntries(definition, elements, data)),
           );
         }
-        await this.cache.write(itemNamespace(name), entries);
+        await this.cache.write(itemNamespace(name), entries, startedAt);
       };
     };
   }
@@ -116,62 +90,4 @@ export class ItemCacheService {
     }
     return items;
   }
-}
-
-export function splitArgs({ listArg }: ItemCacheDefinition, args: Args): { list: unknown[]; otherArgs: Args } {
-  const { [listArg]: list, ...otherArgs } = args;
-  return { list: Array.isArray(list) ? list : [], otherArgs };
-}
-
-/** GraphQL args are always an object with names. */
-export function toArgs(args: unknown): Args {
-  return { ...(args as Args) };
-}
-
-function toElements(name: string, definition: ItemCacheDefinition, args: Args, user: BatchUser | null): Element[] {
-  const { list, otherArgs } = splitArgs(definition, args);
-  const elements = new Map<string, Element>();
-  for (const value of list) {
-    const id = toId(value);
-    if (elements.has(id)) continue;
-    const ttlMs = definition.ttlMs(value, otherArgs);
-    assertWholeNumber(`${name}: itemCache.ttlMs`, ttlMs, 0);
-    const key = definition.key ? definition.key(value, otherArgs, user) : scopeKey(user, hash([value, otherArgs]));
-    elements.set(id, { id, value, key, ttlMs });
-  }
-  return [...elements.values()];
-}
-
-/**
- * Elements are compared as text, so an id that a database returns as "1" still
- * belongs to the element 1. Objects are equal when all their fields are.
- */
-function toId(element: unknown): string {
-  return typeof element === 'object' && element !== null ? hash(element) : String(element);
-}
-
-function toEntries(definition: ItemCacheDefinition, elements: Element[], data: unknown): CacheEntry[] {
-  const items = groupItems(definition, elements, data);
-  return elements.flatMap(({ id, key, ttlMs }) => {
-    const found = items.get(id);
-    return found && ttlMs > 0 ? [{ key, message: encode(found), ttlMs }] : [];
-  });
-}
-
-/** Gives every item to its element. */
-function groupItems({ listArg, matchBy }: ItemCacheDefinition, elements: Element[], data: unknown): Items {
-  const requested = new Set(elements.map(({ id }) => id));
-  const groups: Items = new Map();
-  for (const item of Array.isArray(data) ? data : []) {
-    if (item == null) continue;
-    const element = matchBy(item);
-    const id = toId(element);
-    if (!requested.has(id)) {
-      throw new Error(`itemCache.matchBy returned ${JSON.stringify(element)}, which is not in the requested ${listArg}`);
-    }
-    const group = groups.get(id);
-    if (group) group.push(item);
-    else groups.set(id, [item]);
-  }
-  return groups;
 }

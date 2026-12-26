@@ -19,9 +19,13 @@ The type of the query has no brackets. Write `() => [Book]` instead of `() => Bo
 
 The method took longer than `timeoutMs`, or the server that ran the batch crashed. Look for a slow database query first. A mutation with this error **may still have run**, so check before you send it again.
 
-### "Connection is closed" or "Command aborted due to connection close"
+### "lost the connection to Redis, the request may still have run"
 
-The connection to Redis was lost while the request was on its way. The package connects again by itself. Here too, a mutation **may still have run**.
+The connection was lost while a mutation was on its way. The package connects again by itself, but it does not send the mutation again, because that could run it twice. Check whether it ran before you send it again. Queries don't get this error: they are sent again by themselves.
+
+### "Can't clear the cache"
+
+`clearCache()` could not reach Redis, so other clients may get old data until its time is up. If you call it in a mutation, the data is **already saved** at that point. With [`fallback`](/guide/outages), this happens only when very many keys wait already. See [clearCache()](/reference/clear-cache#good-to-know).
 
 ### "`redis` is missing"
 

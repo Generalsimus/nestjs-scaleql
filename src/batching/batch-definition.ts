@@ -1,7 +1,7 @@
 import type { BatchErrorTtlFunction, BatchMethod, BatchUser } from '../batch.types.js';
+import type { ItemCacheDefinition } from '../caching/elements.js';
+import type { Result } from '../serialization/result.js';
 import type { QueuedRequest } from '../storage/transport.js';
-import type { ItemCacheDefinition } from '../caching/item-cache.service.js';
-import type { BatchResult } from './execute-batch.js';
 
 /**
  * How to batch a resolver method, from the options of its decorator. Those know
@@ -12,6 +12,8 @@ export interface BatchDefinition {
   maxWaitMs: number;
   maxBatchWeight: number;
   weight(args: unknown): number;
+  /** A query only reads. It can run again when Redis lost its request or answer. */
+  repeatable: boolean;
   /** The developer's own. Without it, requests are told apart by everything. */
   key?(args: unknown, user: BatchUser | null): string;
   /** Adds the user to the developer's key too. */
@@ -23,6 +25,11 @@ export interface BatchDefinition {
   itemCache?: ItemCacheDefinition;
   /** Throws when the method returned data that doesn't fit the GraphQL type. */
   checkData?(data: unknown): void;
+}
+
+export interface BatchResult extends Result {
+  /** The error was not returned for this request: the method itself failed. */
+  isFailure?: boolean;
 }
 
 /**

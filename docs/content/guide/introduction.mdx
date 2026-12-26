@@ -46,6 +46,6 @@ With `@BatchQuery()`, requests wait in Redis for a few milliseconds. Then your m
 ## What it costs
 
 - **A short wait.** An uncached request waits up to `maxWaitMs` (20 ms by default) for others to join. An answer from the cache does not wait.
-- **Redis has to be up.** While it is down, batched queries and mutations fail. An app on one server can [run without it](/guide/memory).
+- **Redis has to be up.** While it is down, batched queries and mutations wait for it, and fail after 30 seconds. With [`fallback`](/guide/outages), each server continues alone. An app on one server can [run without it](/guide/memory).
 
 Next: [build your first batch query](/guide/quick-start). Before you go live, read [Going to production](/guide/production).
