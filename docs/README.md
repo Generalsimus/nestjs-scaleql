@@ -39,7 +39,7 @@ google-chrome-stable --headless --allow-file-access-from-files --hide-scrollbars
   --window-size=1200,630 --screenshot=public/social.png scripts/social.html
 ```
 
-The README of the package has its own picture, `../.github/assets/banner.svg`. It has the light and the dark colors in its `<style>`, because npm removes the link around a `<picture>`. Its texts are shapes, since a picture can't load a font: to change one, write it in Overpass and convert it to a path.
+The README of the package has its own picture, `../.github/assets/banner.svg`. It has no background, and its colors are readable on white and on dark. It can't switch between two versions: npm breaks the link around a `<picture>`, and a dark mode inside the file follows the computer, also on the white page of npm. Its texts are shapes, since a picture can't load a font: to change one, write it in Overpass and convert it to a path.
 
 The two `banner-*.png` files next to it are for the npm pages of older versions.
 

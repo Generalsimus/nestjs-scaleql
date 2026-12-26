@@ -1,27 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" fill="none" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 32 1084 344" fill="none" stroke-linejoin="round">
+  <!-- No background, and colors that are readable on white and on dark: npm
+       and GitHub show this picture on both. -->
   <style>
-    svg { --card: #fff; --border: #dde3ea; --text: #14202e; --muted: #475466; --line: #14202e; --red: #d93a2b; --blue: #1667d9; --green: #00855a; --dot: #f5b800 }
-    @media (prefers-color-scheme: dark) {
-      svg { --card: #0b0e13; --border: #242c36; --text: #e2e8f0; --muted: #a3afbe; --line: #b9c4d0; --red: #ff5d50; --blue: #4b93ff; --green: #26c98b; --dot: #ffc933 }
-    }
-    .card { fill: var(--card); stroke: var(--border); stroke-width: 2 }
-    .red { stroke: var(--red) }
-    .blue { stroke: var(--blue) }
-    .green { stroke: var(--green) }
-    .line { stroke: var(--line) }
-    .stop { fill: var(--card); stroke: var(--line); stroke-width: 8 }
-    .dots { fill: var(--dot); stroke: var(--line); stroke-width: 4 }
-    .text { fill: var(--text) }
-    .muted { fill: var(--muted) }
+    .red { stroke: #e5483a }
+    .blue { stroke: #3b82f6 }
+    .green { stroke: #0f9f6e }
+    .line { stroke: #6b7a8d }
+    .stop { stroke: #6b7a8d; stroke-width: 8 }
+    .dots { fill: #f5b800; stroke: #6b7a8d; stroke-width: 4 }
+    .text { fill: #6b7a8d }
+    .muted { fill: #7a8796 }
   </style>
-  <rect class="card" x="1" y="1" width="1198" height="398" rx="23"/>
 
   <!-- The logo -->
   <g transform="translate(50 41.5) scale(1.5625)" stroke-width="4" stroke-linecap="round">
-    <path class="red" d="M3 6h6l7 10"/>
-    <path class="green" d="M3 26h6l7-10"/>
-    <path class="blue" d="M3 16h26"/>
-    <circle cx="18" cy="16" r="5.5" fill="var(--card)" stroke="var(--text)" stroke-width="3"/>
+    <mask id="ring">
+      <path d="M0 0h32v32H0z" fill="#fff"/>
+      <circle cx="18" cy="16" r="5.5" fill="#000"/>
+    </mask>
+    <g mask="url(#ring)">
+      <path class="red" d="M3 6h6l7 10"/>
+      <path class="green" d="M3 26h6l7-10"/>
+      <path class="blue" d="M3 16h26"/>
+    </g>
+    <circle class="line" cx="18" cy="16" r="5.5" stroke-width="3"/>
   </g>
 
   <!-- The lines, Redis and the method -->
